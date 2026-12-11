@@ -18,7 +18,7 @@
 | Phase | Gate Command / Check | Status | Notes |
 |---|---|---|---|
 | Phase 0 | `npm run typecheck && npm test` + Docker health | `pass` | Baseline green (36/36 tests across 4 workspaces) |
-| Phase 1 | `npm run typecheck -w protocol && npm test -w protocol` (≥ 25 assertions) | `pending` | — |
+| Phase 1 | `npm run typecheck -w protocol && npm test -w protocol` (≥ 25 assertions) | `pass` | `8/8` protocol tests (> 35 assertions) + typecheck green |
 | Phase 2 | Table-driven freshness tests (≥ 30 cases) | `pending` | — |
 | Phase 3 | `npm test -w backend` (10 integration tests) | `pending` | — |
 | Phase 4 | Frontend shell + two-window presence/reload/end | `pending` | — |
