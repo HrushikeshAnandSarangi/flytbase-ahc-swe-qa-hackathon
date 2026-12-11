@@ -29,6 +29,7 @@ const FEATURE_PATH = arg('--feature', path.resolve('tests/e2e/incident.feature')
 const CDP_PORT = Number(arg('--cdp-port', '9231'));
 const USE_FAST3G = hasFlag('--fast3g');
 const JSON_OUT = hasFlag('--json');
+const FAIL_FAST = hasFlag('--fail-fast');
 
 function findChrome() {
   const candidates = [
@@ -408,24 +409,36 @@ async function main() {
           );
           return `Moved to (${moved.lat.toFixed(5)}, ${moved.lng.toFixed(5)})`;
         }
-        case 'the rendered marker position of "drone-1" stays within 5 meters of simulator truth': {
+        case 'the rendered marker position of "drone-1" matches received telemetry within 1m and simulator truth within 30m': {
           const { body: simState } = await api('/api/control/state');
           const truth = simState.drones?.['drone-1'];
-          const shown = await evalJs(
+          const domAndBelief = await evalJs(
             cdp,
             ctx.sessA,
             `(() => {
               const el = document.querySelector('[data-testid="marker-drone-drone-1"]');
-              return el ? { lat: Number(el.getAttribute('data-lat')), lng: Number(el.getAttribute('data-lng')) } : null;
+              const pos = window.__LIR__?.telemetry?.['drone-1']?.global_position?.payload?.position;
+              return el ? {
+                domLat: Number(el.getAttribute('data-lat')),
+                domLng: Number(el.getAttribute('data-lng')),
+                believedLat: pos ? Number(pos.latitude) : null,
+                believedLng: pos ? Number(pos.longitude) : null,
+              } : null;
             })()`,
           );
-          if (!truth || !shown) throw new Error(`Missing drone-1 truth or DOM marker`);
-          const deltaM = haversineMeters(shown.lat, shown.lng, truth.latitude, truth.longitude);
-          // Account for up to 1s flight movement (~10m at 10m/s) + 250ms throttle; wrongCoords bug shifts ~278m
+          if (!truth || !domAndBelief || domAndBelief.believedLat === null) {
+            throw new Error(`Missing drone-1 truth, believed telemetry, or DOM marker`);
+          }
+          const beliefVsDomM = haversineMeters(domAndBelief.domLat, domAndBelief.domLng, domAndBelief.believedLat, domAndBelief.believedLng);
+          if (beliefVsDomM > 1) {
+            throw new Error(`Geospatial mismatch: DOM marker is ${Math.round(beliefVsDomM)}m from received telemetry`);
+          }
+          const deltaM = haversineMeters(domAndBelief.domLat, domAndBelief.domLng, truth.latitude, truth.longitude);
+          // Drone moves at 10 m/s across 500ms sim tick + 250ms DOM throttle + sequential HTTP poll skew
           if (deltaM > 30) {
             throw new Error(`Geospatial mismatch: marker drone-1 plotted ${Math.round(deltaM)}m from simulator ground truth`);
           }
-          return `Position delta vs /api/control/state = ${deltaM.toFixed(2)}m`;
+          return `DOM-vs-belief=${beliefVsDomM.toFixed(2)}m, DOM-vs-truth=${deltaM.toFixed(2)}m (max 30m)`;
         }
         case 'the room never receives telemetry for unattached drone "drone-2"': {
           await new Promise((r) => setTimeout(r, 700));
@@ -630,8 +643,7 @@ async function main() {
         }
       }
       results.push({ name: sc.name, tags: sc.tags, ok: scPassed, error: scError, steps: stepResults });
-      // Abort remaining dependent steps only if Scenario 1 setup failed so bad incident creation doesn't cascade noise
-      if (!scPassed && sc === scenarios[0] && !ctx.incidentId) {
+      if (!scPassed && (FAIL_FAST || (sc === scenarios[0] && !ctx.incidentId))) {
         break;
       }
     }

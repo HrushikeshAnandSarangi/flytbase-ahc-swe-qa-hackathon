@@ -666,13 +666,18 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
       const simUp = s.state.simulatorStatus === 'connected';
       const staleAsLiveBug = s.flag('stale_as_live');
       const frozenVideoLiveBug = s.flag('frozen_video_live');
+      const unavailableAsLiveBug = s.flag('unavailable_badge_as_live');
 
       const nextHysteresis: Record<string, HysteresisTracker> = { ...s.hysteresis };
       const nextFreshness: Record<string, FreshnessResult> = {};
 
       const evalAndStore = (key: string, res: FreshnessResult) => {
+        const effectiveRes =
+          unavailableAsLiveBug && res.state === 'unavailable'
+            ? { ...res, state: 'live' as const, reason: 'unavailable_badge_as_live bug active' }
+            : res;
         const prevState = s.freshness[key]?.state;
-        const stepped = stepFreshnessHysteresis(nextHysteresis[key], res);
+        const stepped = stepFreshnessHysteresis(nextHysteresis[key], effectiveRes);
         nextHysteresis[key] = stepped;
         nextFreshness[key] = stepped.current;
         if (config.metricsEnabled && prevState && prevState !== stepped.current.state) {

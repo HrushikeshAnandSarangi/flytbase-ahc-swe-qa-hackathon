@@ -13,6 +13,8 @@ export function ChatPanel() {
   const retryOutboxItem = useIncidentStore((s) => s.retryOutboxItem);
   const discardOutboxItem = useIncidentStore((s) => s.discardOutboxItem);
   const panTo = useIncidentStore((s) => s.panTo);
+  const flag = useIncidentStore((s) => s.flag);
+  const deliveredOffByOne = flag('delivered_count_off_by_one');
 
   const [scope, setScope] = useState<MessageScope>('all');
   const [recipients, setRecipients] = useState<string[]>([]);
@@ -70,13 +72,14 @@ export function ChatPanel() {
     const others = m.audience.filter((id) => id !== m.from);
     if (others.length === 0) return { text: 'Sent', undeliveredOffline: [] };
     const delivered = others.filter((id) => m.receipts[id]?.deliveredAt !== undefined).length;
+    const shownDelivered = deliveredOffByOne ? Math.max(0, delivered - 1) : delivered;
     const seen = others.filter((id) => m.receipts[id]?.seenAt !== undefined).length;
     const acked = others.filter((id) => m.receipts[id]?.ackedAt !== undefined).length;
     const undeliveredOffline = others
       .filter((id) => m.receipts[id]?.deliveredAt === undefined && state.participants[id]?.connection === 'disconnected')
       .map((id) => state.participants[id]?.name ?? id);
 
-    const parts = [`Delivered ${delivered}/${others.length}`];
+    const parts = [`Delivered ${shownDelivered}/${others.length}`];
     if (seen > 0) parts.push(`Seen ${seen}/${others.length}`);
     if (m.priority === 'urgent') parts.push(`Acked ${acked}/${others.length}`);
     return { text: parts.join(' · '), undeliveredOffline };

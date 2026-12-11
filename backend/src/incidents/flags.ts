@@ -11,6 +11,9 @@ export const FLAG_NAMES = [
   'unattached_drone_leak',
   'offline_queue_drop',
   'review_missing_audit',
+  // Held-out probes (scenarios in incident.feature were not written specifically for these)
+  'delivered_count_off_by_one',
+  'unavailable_badge_as_live',
 ] as const;
 
 export type FlagName = (typeof FLAG_NAMES)[number];

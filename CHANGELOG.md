@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added & Reconciled (Final Submission Package)
+- Added 2 held-out blind testing probes (`delivered_count_off_by_one` in `ChatPanel.tsx`, `unavailable_badge_as_live` in `store.ts`; now `9` total flags in `backend/src/incidents/flags.ts`) without adding scenarios for them in `tests/e2e/incident.feature`.
+- Extended `tools/run-mutation-suite.mjs` with `--repeat-clean 10` repeatability runs and co-designed vs held-out categorization (`10/10` healthy runs passed with `0` false alarms; `7/7` co-designed + `1/2` held-out caught = `8/9` (`89%`) in `docs/MUTATION_REPORT.md`).
+- Added `docs/DESIGN_FACTCHECK.md` (claim-to-proof ledger + resolved spec discrepancies + verification coverage summary) and `docs/VIDEO_SCRIPT.md`.
+- Rebuilt `docs/DESIGN.md` and rendered strict 2-page A4 `docs/DESIGN.pdf` via headless Chrome CDP (`tools/render-design-pdf.mjs`), updating `docs/METRICS.md` and `docs/AGENT_LOG.md` with production Vite preview (`13,870 ms` Fast-3G join), `91/91` Vitest results, and latest `measure.mjs` numbers.
+
 ### Added (Part 2 Testing & Demo Readiness)
 - Populated `FLAG_NAMES` in `backend/src/incidents/flags.ts` with 7 switchable Level 1–3 bugs (`double_join_bug`, `stale_as_live`, `map_wrong_coords`, `frozen_video_live`, `unattached_drone_leak`, `offline_queue_drop`, `review_missing_audit`), broadcast live over `/incident` on toggle, and added an interactive **Part 2 Demo — Switchable Bug Flags** panel to `backend/public/dashboard.html`.
 - Added Gherkin BDD feature suite (`tests/e2e/incident.feature`) mapped to Levels 1–3, §6 moments, and §8.1 freshness, executed by the strictly blind Chrome CDP oracle runner (`tools/test-system.mjs`) and automated mutation matrix (`tools/run-mutation-suite.mjs` → `docs/MUTATION_REPORT.md`, `7/7` caught, `0` false alarms).
