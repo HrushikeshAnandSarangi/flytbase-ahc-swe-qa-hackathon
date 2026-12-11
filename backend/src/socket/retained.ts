@@ -9,6 +9,14 @@ export class RetainedStore {
     return this.byTopic.get(topic);
   }
 
+  entries(prefix?: string): Array<[string, unknown]> {
+    const out: Array<[string, unknown]> = [];
+    for (const [k, v] of this.byTopic) {
+      if (!prefix || k.startsWith(prefix)) out.push([k, v]);
+    }
+    return out;
+  }
+
   clear(): void {
     this.byTopic.clear();
   }

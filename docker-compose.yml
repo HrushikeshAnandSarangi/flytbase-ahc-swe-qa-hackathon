@@ -28,6 +28,11 @@ services:
       VIDEO_WHEP_PUBLIC_URL: ${WHEP_URL:-http://localhost:8889}
       VIDEO_AUTOSTART: ${VIDEO_AUTOSTART:-true}
       VIDEO_SAMPLE_FILES: ${VIDEO_SAMPLE_FILES:-/samples/sample-1.mp4,/samples/sample-2.mp4,/samples/sample-3.mp4,/samples/sample-4.mp4}
+      DATA_DIR: /data
+      DEBUG_ENDPOINTS: ${DEBUG_ENDPOINTS:-false}
+      METRICS: ${METRICS:-false}
+    volumes:
+      - incident-data:/data
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:4000/api/health"]
       interval: 5s
@@ -83,3 +88,6 @@ services:
       MAP_TERRAIN: ${MAP_TERRAIN:-world}
       CESIUM_ION_TOKEN: ${CESIUM_ION_TOKEN:-}
     restart: unless-stopped
+
+volumes:
+  incident-data:

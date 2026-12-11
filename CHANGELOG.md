@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Phase 3 — Backend Core (`backend/src/incidents/*`)
+- Added append-only SHA-256 hash-chained JSONL persistence (`backend/src/incidents/eventlog.ts`), boot recovery with tamper detection, secret hashing with `crypto.timingSafeEqual`, and `chmod 0444` read-only lock on incident end.
+- Added magic-byte validated JPEG/PNG media store (`backend/src/incidents/media.ts`, ≤ 3 MB) and bug/feature flag registry (`backend/src/incidents/flags.ts`).
+- Implemented `IncidentService` (`backend/src/incidents/service.ts`) with idempotent `clientStartId`/`clientJoinId`/`cmdId`, downsampling, jump clamping, audience calculation, and full command validation.
+- Implemented `/incident` socket.io gateway (`backend/src/incidents/gateway.ts`) and 1 Hz server freshness watcher (`backend/src/incidents/freshness-watch.ts`) with `tap` hook in `socket/server.ts`, `RetainedStore.entries()`, `VideoController.isPaused()`, `lite` bandwidth thinning, and `incidentsRouter` (`backend/src/incidents/router.ts`).
+- Configured Docker persistent volume `incident-data:/data` in `docker-compose.yml`.
+- Added integration tests (`backend/tests/incidents.test.ts`); all 83 tests across 4 workspaces and `npm run typecheck` pass.
+
 ### Phase 2 — Freshness Engine (`@cockpit/protocol`)
 - Added `protocol/src/freshness.ts` exporting `FRESHNESS` thresholds, `classifyFreshness()`, and `worstFreshness()` with strict precedence (`disconnected > unavailable > stale > delayed > live`), retained-replay exclusion, and descriptive `reason` strings.
 - Added `protocol/tests/freshness.test.ts` with 33 table-driven test cases covering thresholds, precedence, retained replays, grace periods, video FPS/stall, and clock offsets (41/41 protocol tests passing).

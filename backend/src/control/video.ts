@@ -42,6 +42,10 @@ export class VideoController {
     return this.enabled.has(deviceId);
   }
 
+  isPaused(deviceId: string): boolean {
+    return this.paused.has(deviceId);
+  }
+
   sampleFile(deviceId: string): string {
     const files = this.opts.sampleFiles;
     const n = Number(deviceId.match(/(\d+)$/)?.[1] ?? 1);

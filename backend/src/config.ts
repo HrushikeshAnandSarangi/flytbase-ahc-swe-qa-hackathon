@@ -16,4 +16,11 @@ export const config = {
     .map((s) => s.trim())
     .filter(Boolean),
   videoAutostart: (env.VIDEO_AUTOSTART ?? 'true') === 'true',
+  dataDir: env.DATA_DIR ?? './.data',
+  debugEndpoints: (env.DEBUG_ENDPOINTS ?? 'false') === 'true',
+  bugFlags: (env.BUG_FLAGS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
+  metrics: (env.METRICS ?? 'false') === 'true',
 };
