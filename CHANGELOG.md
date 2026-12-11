@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- Fixed live drone markers appearing frozen/stacked on `LiveMap.tsx` by replacing the starved 100 ms `useEffect` debounce with a 250 ms (4 Hz) leading+trailing throttle, scoping initial `fitBounds` to within 50 km of scene targets (drones/incident/annotations) so distant real GPS positions do not zoom out to country scale, adding `zIndexOffset` priority for moving/selected drones, and adding a `Fit drones` map control.
+
 ### Phase 10 — Tooling, Measurements, Hardening & Design Doc
 - Added `tools/sim-participants.mjs` (multi-participant load simulator) and `tools/measure.mjs` (latency, freshness fault detection/recovery, marker accuracy, and integrity measurement harness).
 - Added sliding-window `429` rate limiting on `POST /api/incidents` and `POST /api/join/:joinToken` in `backend/src/incidents/router.ts`.
