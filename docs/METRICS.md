@@ -21,7 +21,7 @@
 | Phase 1 | `npm run typecheck -w protocol && npm test -w protocol` (≥ 25 assertions) | `pass` | `8/8` protocol tests (> 35 assertions) + typecheck green |
 | Phase 2 | Table-driven freshness tests (≥ 30 cases) | `pass` | `33` freshness tests + `8` existing/reducer tests = `41/41` green |
 | Phase 3 | `npm test -w backend` (10 integration tests) | `pass` | `17/17` backend tests (`8` new incident integration suites covering all 10 scenarios + flags/media) |
-| Phase 4 | Frontend shell + two-window presence/reload/end | `pending` | — |
+| Phase 4 | Frontend shell + two-window presence/reload/end | `pass` | `86/86` unit tests + typecheck green (live browser check scheduled in Phase 10) |
 | Phase 5 | LiveMap markers, tracks, annotations, fault stale/live | `pending` | — |
 | Phase 6 | DroneDetail, DroneVideo freeze/delay/offline, dynamic TelemetryGrid | `pending` | — |
 | Phase 7 | Chat receipts, UrgentBanner ACK, RequestsInbox, SharePhoto | `pending` | — |

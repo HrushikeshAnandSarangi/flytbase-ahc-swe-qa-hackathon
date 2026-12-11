@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Phase 4 — Frontend Shell, Identity & Presence
+- Added `leaflet` and `@types/leaflet` to `frontend/package.json` and updated `package-lock.json`.
+- Updated `frontend/src/App.tsx` with routes `/`, `/cockpit` (original Cockpit preserved), `/start`, `/i/:joinToken`, and `/review/:incidentId`.
+- Added `frontend/src/incident/{api,socket,outbox,freshness,store,identity,geo,testids}.ts` with `/incident` socket resume + server-kick reconnect, persisted outbox with `cmdId`, 1 Hz freshness ticker with 2-tick improvement hysteresis, clock-offset estimation, and read-only `window.__LIR__`.
+- Implemented `LandingPage`, `StartPage`, single-fire `JoinPage` (360 px mobile-ready), responsive `RoomPage`, `TopBar`, `ConnectionBanner`, `FreshnessBadge`, `ParticipantList`, `DrawerSheet`, and `styles-incident.css`.
+- Added frontend unit tests (`frontend/src/incident/incident.test.tsx`); 86/86 tests across all 4 workspaces and `npm run typecheck` pass.
+
 ### Phase 3 — Backend Core (`backend/src/incidents/*`)
 - Added append-only SHA-256 hash-chained JSONL persistence (`backend/src/incidents/eventlog.ts`), boot recovery with tamper detection, secret hashing with `crypto.timingSafeEqual`, and `chmod 0444` read-only lock on incident end.
 - Added magic-byte validated JPEG/PNG media store (`backend/src/incidents/media.ts`, ≤ 3 MB) and bug/feature flag registry (`backend/src/incidents/flags.ts`).
