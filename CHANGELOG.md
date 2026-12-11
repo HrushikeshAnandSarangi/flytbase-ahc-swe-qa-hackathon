@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Phase 2 — Freshness Engine (`@cockpit/protocol`)
+- Added `protocol/src/freshness.ts` exporting `FRESHNESS` thresholds, `classifyFreshness()`, and `worstFreshness()` with strict precedence (`disconnected > unavailable > stale > delayed > live`), retained-replay exclusion, and descriptive `reason` strings.
+- Added `protocol/tests/freshness.test.ts` with 33 table-driven test cases covering thresholds, precedence, retained replays, grace periods, video FPS/stall, and clock offsets (41/41 protocol tests passing).
+
 ### Phase 1 — Shared Contracts (`@cockpit/protocol`)
 - Added `protocol/src/incident.ts` with incident, participant, attached drone, annotation, context ref, share, chat message, receipt, drone request, event envelope, validation limits, and REST/socket DTO types.
 - Added `protocol/src/hash.ts` with deterministic `canonicalJson()` and `eventHashPayload()`.

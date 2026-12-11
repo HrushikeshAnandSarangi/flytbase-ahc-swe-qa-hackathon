@@ -221,3 +221,4 @@ export interface ActiveFault {
 export * from './incident.js';
 export * from './hash.js';
 export * from './reducer.js';
+export * from './freshness.js';
