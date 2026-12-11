@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Phase 9 — Post-Incident Review & Tamper Verification
+- Implemented `ReviewPage.tsx`, `ReviewScrubber.tsx`, and `Timeline.tsx` gated to ended incidents with `rk` or owner `participantKey` and zero write controls.
+- Implemented timeline scrubbing replay (`1×`/`10×`/`60×`) using the shared `foldEvents()` reducer, key-moment ticks, category/actor/free-text filtering, "Who knew what, when" delivery/seen/ack audit, `/verify` integrity badge, JSON event export, and printable summary report.
+- Added `ReviewPage` read-only and scrubber unit test; 89/89 tests and `npm run typecheck` pass.
+
 ### Phase 8 — Late Join Briefing, Feed, Resilience & Shift Change
 - Implemented deterministic `BriefingPanel.tsx` summarizing incident status, duration, active zones (`no_go`, `hazard`, `staging`), drones, participants grouped by org, open requests/unacked urgents, shift-handover `owner.transfer`, and last 10 key events from `IncidentState` alone.
 - Implemented unified `Feed.tsx` displaying shares, key events, and derived silent-participant warnings (> 60 s stale location).

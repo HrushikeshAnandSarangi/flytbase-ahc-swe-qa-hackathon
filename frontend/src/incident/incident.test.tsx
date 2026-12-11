@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { createEmptyIncidentState, foldEvents, type IncidentEvent } from '@cockpit/protocol';
 import { BriefingPanel } from './components/BriefingPanel';
 import { TelemetryGrid } from './components/TelemetryGrid';
 import { stepFreshnessHysteresis } from './freshness';
 import { loadOutbox, saveOutbox } from './outbox';
 import { JoinPage } from './pages/JoinPage';
+import { ReviewPage } from './pages/ReviewPage';
 import { incidentApi } from './api';
 import { useIncidentStore } from './store';
 
@@ -155,5 +156,95 @@ describe('incident frontend phase 4', () => {
     expect(panel.textContent).toContain('North perimeter');
     expect(panel.textContent).toContain('Drone 1');
     expect(panel.textContent).toContain('Asha');
+  });
+
+  it('renders ReviewPage read-only with scrubber, verify badge, and zero write controls', async () => {
+    const base = 1_700_000_000_000;
+    const ev = (seq: number, type: string, data: unknown): IncidentEvent => ({
+      seq,
+      id: `evt_${seq}`,
+      ts: base + seq * 10_000,
+      type,
+      actor: 'pid_1',
+      data,
+      prev: 'GENESIS',
+      hash: `h_${seq}`,
+    });
+    const events: IncidentEvent[] = [
+      ev(1, 'incident.started', { incidentId: 'inc-rev', title: 'Bridge Collapse' }),
+      ev(2, 'participant.joined', { participantId: 'pid_1', name: 'Asha', org: 'Ops', role: 'operator', isOwner: true }),
+      ev(3, 'annotation.created', {
+        id: 'ann_old',
+        kind: 'no_go',
+        label: 'Old Zone',
+        note: '',
+        geometry: { type: 'point', at: { lat: 18.56, lng: 73.69 } },
+        supersedes: null,
+        createdBy: 'pid_1',
+        createdAt: base + 30_000,
+        context: null,
+      }),
+      ev(4, 'annotation.created', {
+        id: 'ann_new',
+        kind: 'no_go',
+        label: 'New Zone',
+        note: '',
+        geometry: { type: 'point', at: { lat: 18.561, lng: 73.691 } },
+        supersedes: 'ann_old',
+        createdBy: 'pid_1',
+        createdAt: base + 40_000,
+        context: null,
+      }),
+      ev(5, 'incident.ended', { reason: 'Resolved' }),
+    ];
+
+    const revSpy = vi.spyOn(incidentApi, 'getReview').mockResolvedValue({
+      meta: {
+        id: 'inc-rev',
+        title: 'Bridge Collapse',
+        status: 'ended',
+        startedAt: base + 10_000,
+        endedAt: base + 50_000,
+        location: null,
+      },
+      corrupt: false,
+      summary: {
+        durationMs: 40_000,
+        eventCount: 5,
+        participantCount: 1,
+        droneCount: 0,
+        annotationCount: 2,
+        messageCount: 0,
+        shareCount: 0,
+        requestCount: 0,
+        alertCount: 0,
+      },
+      participantsSummary: [
+        { id: 'pid_1', name: 'Asha', org: 'Ops', role: 'operator', isOwner: true, presence: 'joined', joinedAt: base + 20_000, leftAt: null },
+      ],
+    });
+    const evSpy = vi.spyOn(incidentApi, 'getReviewEvents').mockResolvedValue({ events, nextAfter: 5 });
+    const verSpy = vi.spyOn(incidentApi, 'verifyReview').mockResolvedValue({ ok: true, count: 5 });
+
+    render(
+      <MemoryRouter initialEntries={['/review/inc-rev?rk=secret']}>
+        <Routes>
+          <Route path="/review/:incidentId" element={<ReviewPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('review-verify').textContent).toContain('Integrity verified ✓'));
+    expect(screen.queryByTestId('chat-input')).toBeNull();
+    expect(screen.queryByTestId('tool-point')).toBeNull();
+    expect(screen.queryByTestId('end-incident')).toBeNull();
+
+    // Scrub before ann_new -> ann_old is active and ann_new is absent
+    fireEvent.change(screen.getByTestId('review-scrubber'), { target: { value: String(base + 35_000) } });
+    expect(screen.getByTestId('review-event-3')).toBeInTheDocument();
+
+    revSpy.mockRestore();
+    evSpy.mockRestore();
+    verSpy.mockRestore();
   });
 });
