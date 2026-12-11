@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import type { LatLng } from '@cockpit/protocol';
 import { AnnotationTools, type DrawMode } from '../components/AnnotationTools';
 import { ConnectionBanner } from '../components/ConnectionBanner';
+import { DrawerDroneDetail } from '../components/DrawerDroneDetail';
 import { DrawerSheet } from '../components/DrawerSheet';
 import { LiveMap } from '../components/LiveMap';
 import { ParticipantList } from '../components/ParticipantList';
@@ -186,12 +187,7 @@ export function RoomPage() {
         {/* Left column (desktop >= 1024px) */}
         <aside className="lir-col-left">
           <ParticipantList />
-          <div className="lir-section">
-            <h2>Drones ({Object.values(state?.drones ?? {}).filter((d) => d.detachedAt === null).length})</h2>
-            <p className="muted" style={{ margin: 0, fontSize: 12 }}>
-              Drone telemetry &amp; video panel arrives in Phase 6.
-            </p>
-          </div>
+          <DrawerDroneDetail onAskAboutDrone={() => setRightTab('requests')} />
         </aside>
 
         {/* Center Map */}
@@ -255,7 +251,13 @@ export function RoomPage() {
               onClose={() => setMobileTab('map')}
             >
               {mobileTab === 'people' && <ParticipantList />}
-              {mobileTab === 'drones' && <p className="muted">Drones panel arrives in Phase 6.</p>}
+              {mobileTab === 'drones' && (
+                <DrawerDroneDetail
+                  onAskAboutDrone={() => {
+                    setMobileTab('more');
+                  }}
+                />
+              )}
               {mobileTab === 'chat' && <p className="muted">Chat panel arrives in Phase 7.</p>}
               {mobileTab === 'more' && (
                 <AnnotationTools

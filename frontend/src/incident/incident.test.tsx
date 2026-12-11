@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { TelemetryGrid } from './components/TelemetryGrid';
 import { stepFreshnessHysteresis } from './freshness';
 import { loadOutbox, saveOutbox } from './outbox';
 import { JoinPage } from './pages/JoinPage';
@@ -76,5 +77,39 @@ describe('incident frontend phase 4', () => {
 
     infoSpy.mockRestore();
     joinSpy.mockRestore();
+  });
+
+  it('renders arbitrary dynamic telemetry attributes such as foo_bar without schema changes', () => {
+    const now = 1_700_000_000_000;
+    render(
+      <TelemetryGrid
+        deviceId="drone-1"
+        nowMs={now}
+        devTelemetry={{
+          foo_bar: {
+            payload: { sensor_reading: 42.125, active: true, nested: { tag: 'gas-leak' } },
+            srcTs: now - 100,
+            gwTs: now - 50,
+            origGwTs: now - 50,
+            everReceived: true,
+            lastUpdateTs: now - 50,
+            firstExpectedAt: now - 5000,
+          },
+        }}
+        freshness={{
+          'drone:drone-1:foo_bar': {
+            state: 'live',
+            ageMs: 50,
+            lagMs: 50,
+            reason: 'Updating within expected thresholds',
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId('telemetry-group-foo_bar')).toBeInTheDocument();
+    expect(screen.getByTestId('telemetry-row-foo_bar.sensor_reading').textContent).toContain('42.125');
+    expect(screen.getByTestId('telemetry-row-foo_bar.active').textContent).toContain('✓');
+    expect(screen.getByTestId('telemetry-row-foo_bar.nested.tag').textContent).toContain('gas-leak');
   });
 });

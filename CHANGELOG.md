@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Phase 6 — Drone Detail, Video Health & Dynamic Telemetry
+- Implemented `DroneVideo.tsx` reusing `playWhep` with 500 ms `getVideoPlaybackQuality` / `currentTime` frame health monitoring, visible dimming + `STALE/FROZEN` indicator when stalled, `lite`-mode pause/tap-to-play, clean `RTCPeerConnection` teardown on drone switch, and canvas snapshot capture.
+- Implemented generic `TelemetryGrid.tsx` recursively flattening any reported drone telemetry attributes with per-attribute `FreshnessBadge`s and curated key facts.
+- Implemented `DrawerDroneDetail.tsx` combining drone list, owner attach/detach from `/api/devices`, battery bar & time-to-return estimate, derived warnings (`LOW BATTERY`, `TELEMETRY STALE`, `VIDEO FROZEN`, `SIMULATOR OFFLINE`), alerts, and telemetry grid.
+- Added unit test verifying `TelemetryGrid` renders dynamic unknown attributes (`foo_bar`); 87/87 tests and `npm run typecheck` pass.
+
 ### Phase 5 — Live Map & Annotations
 - Implemented `LiveMap.tsx` with Leaflet, OSM tiles + `VITE_MAP_TILES=none` offline grid fallback, incremental DOM `L.divIcon` markers with required `data-*` attributes (`data-testid`, `data-entity-type`, `data-entity-id`, `data-lat`, `data-lng`, `data-freshness`, `data-age-ms`, `data-selected`, `aria-label`), drone tracks, P1 view cone (`attitude.yaw`), non-animated frozen stale markers, and `window.__LIR__.mapSnapshot()`.
 - Implemented `AnnotationTools.tsx` & `MapLegend.tsx` supporting Point, Line, Area, incident location updates, `ContextRef` attachment, boundary replacement (`supersedes`), `Show history` toggle, and search-area assignment.
