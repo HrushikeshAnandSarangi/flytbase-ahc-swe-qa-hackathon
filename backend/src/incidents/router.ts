@@ -59,7 +59,21 @@ export function incidentsRouter(
     next();
   });
 
-  r.post('/incidents', async (req: Request, res: Response) => {
+  // Lightweight per-IP sliding-window rate limit for incident creation & join endpoints
+  const ipHits = new Map<string, number[]>();
+  const rateLimitWrite = (req: Request, res: Response, next: NextFunction) => {
+    const ip = req.ip ?? 'unknown';
+    const now = Date.now();
+    const hits = (ipHits.get(ip) ?? []).filter((t) => now - t < 10_000);
+    if (hits.length >= 120) {
+      return sendError(res, 429, 'rate_limited', 'Too many requests; retry shortly');
+    }
+    hits.push(now);
+    ipHits.set(ip, hits);
+    next();
+  };
+
+  r.post('/incidents', rateLimitWrite, async (req: Request, res: Response) => {
     try {
       const result = await service.createIncident((req.body ?? {}) as CreateIncidentRequest);
       res.status(result.created ? 201 : 200).json(result.body);
@@ -78,7 +92,7 @@ export function incidentsRouter(
     }
   });
 
-  r.post('/join/:joinToken', (req: Request, res: Response) => {
+  r.post('/join/:joinToken', rateLimitWrite, (req: Request, res: Response) => {
     try {
       const result = service.joinIncident(req.params.joinToken, (req.body ?? {}) as JoinIncidentRequest);
       res.status(result.created ? 201 : 200).json(result.body);

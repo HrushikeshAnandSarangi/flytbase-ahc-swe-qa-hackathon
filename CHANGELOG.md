@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Phase 10 — Tooling, Measurements, Hardening & Design Doc
+- Added `tools/sim-participants.mjs` (multi-participant load simulator) and `tools/measure.mjs` (latency, freshness fault detection/recovery, marker accuracy, and integrity measurement harness).
+- Added sliding-window `429` rate limiting on `POST /api/incidents` and `POST /api/join/:joinToken` in `backend/src/incidents/router.ts`.
+- Verified production Vite build (`npm run build -w frontend`), production `nginx:1.27-alpine` SPA deep links (`/`, `/i/:token`, `/review/:id`, `/cockpit` returning HTTP `200`), live `measure.mjs` run, 8-participant load test, and `docker compose restart backend` persistence recovery.
+- Completed [API.md](docs/API.md), [METRICS.md](docs/METRICS.md), [SIMPLIFICATIONS.md](docs/SIMPLIFICATIONS.md), [AGENT_LOG.md](docs/AGENT_LOG.md), and [DESIGN.md](docs/DESIGN.md).
+
 ### Phase 9 — Post-Incident Review & Tamper Verification
 - Implemented `ReviewPage.tsx`, `ReviewScrubber.tsx`, and `Timeline.tsx` gated to ended incidents with `rk` or owner `participantKey` and zero write controls.
 - Implemented timeline scrubbing replay (`1×`/`10×`/`60×`) using the shared `foldEvents()` reducer, key-moment ticks, category/actor/free-text filtering, "Who knew what, when" delivery/seen/ack audit, `/verify` integrity badge, JSON event export, and printable summary report.

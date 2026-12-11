@@ -63,6 +63,15 @@ See [SIMPLIFICATIONS.md](SIMPLIFICATIONS.md) for the full ledger of trade-offs (
 - **Seams:** Deterministic `data-testid` catalog (`frontend/src/incident/testids.ts`), `data-freshness` / `data-age-ms` / `data-lat` / `data-lng` attributes, read-only `window.__LIR__` state snapshot, `VITE_MAP_TILES=none` hermetic grid, `?mock=` / `?dev=1` location simulator, and runtime flag plumbing (`GET /api/flags`).
 - **Phased Execution:** Built sequentially/cleanly from `@cockpit/protocol` contracts → backend integration tests → frontend shell → map → video/telemetry → comms → briefing/resilience → review → hardening/metrics, tracked in [AGENT_LOG.md](AGENT_LOG.md).
 
-## 8. Measured Results
+## 8. Measured Outcomes & §6 Coverage
 
-_To be populated in Phase 10 from `docs/METRICS.md` and `tools/measure.mjs` outputs._
+Measured on the live Docker Compose stack (`2026-12-11`) using `tools/measure.mjs`, `tools/sim-participants.mjs`, and the 4-workspace Vitest suite (`89/89` passing, `tsc --noEmit` passing, `vite build` + production nginx verified):
+
+| # | Headline Metric | Measured Value | Target / Verdict |
+|---|---|---|---|
+| 1 | §6 moments handled | `32 of ~35` implemented (P2 QR code & 10-min stationary chip deferred; interactive browser click-through blocked by host webview timeout) | All P0 + core P1 implemented |
+| 2 | Freshness correctness under faults | `3/3` live fault checks (`live`, `delayed`, `stale`) + `33/33` classifier unit cases; **0** old-as-live cases | Pass |
+| 3 | Propagation latency & fault timing | Median `6 ms`, p95 `50 ms`; `socket-drop` detect `5356 ms`, recover `682 ms`; `socket-kick` recover `984 ms` (`0` lost events) | Pass |
+| 4 | Marker accuracy vs simulator truth | `0 m` delta (`drone-1` vs `/api/control/state`) | Pass (< 5 m) |
+| 5 | Persistence & integrity | `9` participants + `2` drones survived `docker compose restart backend`; `/verify` `ok: true` (`58` events) and tamper detected | Pass |
+| 6 | Part 2 testing metrics (bugs caught, false alarms, run cost) | `out of scope (Part 1)` — hooks (`__LIR__`, `testids`, `GET /api/flags`, `GET /api/metrics`) built & verified | Ready for Part 2 |
