@@ -99,6 +99,7 @@ export function LiveMap({
 
   const selectDrone = useIncidentStore((s) => s.selectDrone);
   const selectParticipant = useIncidentStore((s) => s.selectParticipant);
+  const selectShare = useIncidentStore((s) => s.selectShare);
   const setFollowDrone = useIncidentStore((s) => s.setFollowDrone);
   const setShowHistory = useIncidentStore((s) => s.setShowHistory);
   const setMapSnapshotFn = useIncidentStore((s) => s.setMapSnapshotFn);
@@ -521,6 +522,7 @@ export function LiveMap({
           selected: false,
           ariaLabel: `Shared ${shr.kind}: ${shr.caption}`,
           html: `<div class="lir-marker-pill lir-marker-share">📷 ${shr.caption ? shr.caption.slice(0, 18) : shr.kind}</div>`,
+          onClick: () => selectShare(shr.id),
         });
       }
 

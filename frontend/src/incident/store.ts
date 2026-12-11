@@ -108,6 +108,7 @@ export interface IncidentStoreState {
   selectedDroneId: string | null;
   selectedParticipantId: string | null;
   selectedAnnotationId: string | null;
+  selectedShareId: string | null;
   panTarget: { lat: number; lng: number; zoom?: number; seq: number } | null;
   followDroneId: string | null;
   showHistory: boolean;
@@ -134,6 +135,7 @@ export interface IncidentStoreState {
   selectDrone: (deviceId: string | null) => void;
   selectParticipant: (participantId: string | null) => void;
   selectAnnotation: (annId: string | null) => void;
+  selectShare: (shareId: string | null) => void;
   panTo: (lat: number, lng: number, zoom?: number) => void;
   setFollowDrone: (deviceId: string | null) => void;
   setShowHistory: (v: boolean) => void;
@@ -267,6 +269,7 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
     selectedDroneId: null,
     selectedParticipantId: null,
     selectedAnnotationId: null,
+    selectedShareId: null,
     panTarget: null,
     followDroneId: null,
     showHistory: false,
@@ -543,6 +546,10 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
 
     selectAnnotation(annId) {
       set({ selectedAnnotationId: annId });
+    },
+
+    selectShare(shareId) {
+      set({ selectedShareId: shareId });
     },
 
     panTo(lat, lng, zoom) {

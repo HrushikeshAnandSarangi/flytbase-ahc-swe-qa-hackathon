@@ -2,12 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { LatLng } from '@cockpit/protocol';
 import { AnnotationTools, type DrawMode } from '../components/AnnotationTools';
+import { ChatPanel } from '../components/ChatPanel';
 import { ConnectionBanner } from '../components/ConnectionBanner';
 import { DrawerDroneDetail } from '../components/DrawerDroneDetail';
 import { DrawerSheet } from '../components/DrawerSheet';
 import { LiveMap } from '../components/LiveMap';
 import { ParticipantList } from '../components/ParticipantList';
+import { RequestsInbox } from '../components/RequestsInbox';
+import { SharePhoto } from '../components/SharePhoto';
 import { TopBar } from '../components/TopBar';
+import { UrgentBanner } from '../components/UrgentBanner';
+import { incidentApi } from '../api';
+import { formatShortTime } from '../geo';
 import { useFreshnessTicker } from '../freshness';
 import { clearIdentityForToken, loadIdentityForToken, loadReviewKey, type StoredIdentity } from '../identity';
 import { useParticipantLocationSender } from '../location-sender';
@@ -32,6 +38,9 @@ export function RoomPage() {
   const authError = useIncidentStore((s) => s.authError);
   const toasts = useIncidentStore((s) => s.toasts);
   const dismissToast = useIncidentStore((s) => s.dismissToast);
+  const selectedShareId = useIncidentStore((s) => s.selectedShareId);
+  const selectShare = useIncidentStore((s) => s.selectShare);
+  const panTo = useIncidentStore((s) => s.panTo);
   const connectSession = useIncidentStore((s) => s.connectSession);
   const disconnectSession = useIncidentStore((s) => s.disconnectSession);
   const recomputeFreshness = useIncidentStore((s) => s.recomputeFreshness);
@@ -129,8 +138,60 @@ export function RoomPage() {
 
   return (
     <div className="lir-room">
+      <UrgentBanner />
       <TopBar onOpenBriefing={() => setRightTab('briefing')} />
       <ConnectionBanner />
+
+      {selectedShareId && state?.shares[selectedShareId] && (() => {
+        const shr = state.shares[selectedShareId];
+        const author = state.participants[shr.by]?.name ?? shr.by;
+        const at = shr.context?.at ?? shr.context?.droneAt;
+        return (
+          <div
+            role="dialog"
+            aria-label="Shared media lightbox"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1100,
+              background: 'rgba(0,0,0,0.8)',
+              display: 'grid',
+              placeItems: 'center',
+              padding: 16,
+            }}
+            onClick={() => selectShare(null)}
+          >
+            <div className="lir-form-card" onClick={(e) => e.stopPropagation()}>
+              <div className="panel-title">
+                <strong>Shared by {author} · {formatShortTime(shr.at)}</strong>
+                <button type="button" className="btn btn-small" onClick={() => selectShare(null)}>
+                  Close
+                </button>
+              </div>
+              {shr.mediaId && (
+                <img
+                  src={incidentApi.mediaUrl(state.meta.id, shr.mediaId, { pk: identity.participantKey })}
+                  alt={shr.caption || 'Shared incident photo'}
+                  style={{ width: '100%', maxHeight: '60vh', objectFit: 'contain', borderRadius: 8 }}
+                />
+              )}
+              {shr.caption && <div>{shr.caption}</div>}
+              {at && (
+                <button
+                  type="button"
+                  className="btn btn-small btn-primary"
+                  onClick={() => {
+                    panTo(at.lat, at.lng, 18);
+                    selectShare(null);
+                  }}
+                >
+                  Show on map ({at.lat.toFixed(4)}, {at.lng.toFixed(4)})
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {toasts.length > 0 && (
         <div className="lir-toasts">
@@ -258,14 +319,22 @@ export function RoomPage() {
                   }}
                 />
               )}
-              {mobileTab === 'chat' && <p className="muted">Chat panel arrives in Phase 7.</p>}
+              {mobileTab === 'chat' && (
+                <>
+                  <ChatPanel />
+                  <SharePhoto />
+                </>
+              )}
               {mobileTab === 'more' && (
-                <AnnotationTools
-                  drawMode={drawMode}
-                  draftPoints={draftPoints}
-                  onSetDrawMode={(m) => setDrawMode(m)}
-                  onClearDraft={() => setDraftPoints([])}
-                />
+                <>
+                  <RequestsInbox />
+                  <AnnotationTools
+                    drawMode={drawMode}
+                    draftPoints={draftPoints}
+                    onSetDrawMode={(m) => setDrawMode(m)}
+                    onClearDraft={() => setDraftPoints([])}
+                  />
+                </>
               )}
             </DrawerSheet>
           )}
@@ -295,13 +364,18 @@ export function RoomPage() {
               onClearDraft={() => setDraftPoints([])}
             />
           )}
-          {rightTab !== 'maptools' && (
+          {rightTab === 'chat' && (
+            <>
+              <ChatPanel />
+              <div className="lir-section">
+                <SharePhoto />
+              </div>
+            </>
+          )}
+          {rightTab === 'requests' && <RequestsInbox />}
+          {rightTab === 'briefing' && (
             <div className="lir-section">
-              <p className="muted">
-                {rightTab === 'chat' && 'Chat & photo sharing arrive in Phase 7.'}
-                {rightTab === 'requests' && 'Drone requests inbox arrives in Phase 7.'}
-                {rightTab === 'briefing' && 'Late-join briefing arrives in Phase 8.'}
-              </p>
+              <p className="muted">Late-join briefing arrives in Phase 8.</p>
             </div>
           )}
         </aside>

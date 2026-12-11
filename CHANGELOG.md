@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Phase 7 — Communication, Urgent ACK, Requests & Photo Sharing
+- Implemented `ChatPanel.tsx` and `Composer.tsx` supporting Everyone / Direct / Group scopes, location context chips, per-message delivery/seen/ack receipts with recipient detail breakdown, offline recipient status, and outbox retry/discard controls.
+- Implemented `UrgentBanner.tsx` with full-width high-contrast alert overlay (≥ 28 px text, ≥ 72 px ACK button, `navigator.vibrate`, 140-char expandable preview).
+- Implemented `RequestsInbox.tsx` with look/follow/other intents, nearest-drone distance calculations, operator `Acknowledge`/`Done`/`Decline` controls, and `Follow <name>` map focus.
+- Implemented `SharePhoto.tsx` with client-side canvas downscaling (≤ 1280 px JPEG q=0.7), auto-attached location context, upload retry, camera map markers (`LiveMap.tsx`), and photo lightbox modal (`RoomPage.tsx`).
+- Verified `npm run typecheck` and 87/87 tests pass.
+
 ### Phase 6 — Drone Detail, Video Health & Dynamic Telemetry
 - Implemented `DroneVideo.tsx` reusing `playWhep` with 500 ms `getVideoPlaybackQuality` / `currentTime` frame health monitoring, visible dimming + `STALE/FROZEN` indicator when stalled, `lite`-mode pause/tap-to-play, clean `RTCPeerConnection` teardown on drone switch, and canvas snapshot capture.
 - Implemented generic `TelemetryGrid.tsx` recursively flattening any reported drone telemetry attributes with per-attribute `FreshnessBadge`s and curated key facts.
