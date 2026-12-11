@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatRelativeAge, formatShortTime, initialsOf } from '../geo';
+import { formatRelativeAge, formatShortTime, initialsOf, STATIONARY_ALERT_MS } from '../geo';
 import { useIncidentStore } from '../store';
 import { LIR_TESTIDS } from '../testids';
 import { FreshnessBadge } from './FreshnessBadge';
@@ -12,6 +12,7 @@ export function ParticipantList({ onSelectParticipant }: ParticipantListProps) {
   const state = useIncidentStore((s) => s.state);
   const participantId = useIncidentStore((s) => s.participantId);
   const freshness = useIncidentStore((s) => s.freshness);
+  const participantStationary = useIncidentStore((s) => s.participantStationary);
   const nowMs = useIncidentStore((s) => s.nowMs);
   const panTo = useIncidentStore((s) => s.panTo);
   const selectParticipant = useIncidentStore((s) => s.selectParticipant);
@@ -45,6 +46,9 @@ export function ParticipantList({ onSelectParticipant }: ParticipantListProps) {
             lagMs: null,
             reason: 'No location reported',
           };
+          const stationary = participantStationary[p.id];
+          const stationaryMs = p.connection === 'connected' && stationary ? nowMs - stationary.sinceTs : 0;
+          const isStationaryAlert = stationaryMs >= STATIONARY_ALERT_MS;
           const presenceText =
             p.connection === 'connected'
               ? `Connected · Joined ${formatShortTime(p.joinedAt)}`
@@ -71,6 +75,15 @@ export function ParticipantList({ onSelectParticipant }: ParticipantListProps) {
                     {isYou && <span className="lir-tag lir-tag-you">YOU</span>}
                     {p.isOwner && <span className="lir-tag lir-tag-owner">OWNER</span>}
                     <span className="lir-tag">{p.role}</span>
+                    {isStationaryAlert && (
+                      <span
+                        className="lir-tag"
+                        style={{ background: '#78350f', color: '#fde68a' }}
+                        data-testid={LIR_TESTIDS.participantStationary(p.id)}
+                      >
+                        STATIONARY {Math.floor(stationaryMs / 60_000)}m
+                      </span>
+                    )}
                   </div>
                   {p.org && <div className="device-sub">{p.org}</div>}
                   <div

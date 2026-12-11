@@ -70,6 +70,7 @@ export function RoomPage() {
     });
     if (justJoined) {
       setRightTab('briefing');
+      setMobileTab('more');
     }
     return () => {
       disconnectSession();

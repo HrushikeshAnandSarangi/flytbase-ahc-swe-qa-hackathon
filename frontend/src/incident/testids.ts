@@ -7,6 +7,7 @@ export const LIR_TESTIDS = {
   startSubmit: 'start-submit',
   startJoinLink: 'start-join-link',
   startCopyLink: 'start-copy-link',
+  startQrCode: 'start-qr-code',
   startReviewLink: 'start-review-link',
   startOpenRoom: 'start-open-room',
 
@@ -36,6 +37,7 @@ export const LIR_TESTIDS = {
   participantRow: (id: string) => `participant-row-${id}`,
   participantPresence: (id: string) => `participant-presence-${id}`,
   participantLocation: (id: string) => `participant-location-${id}`,
+  participantStationary: (id: string) => `participant-stationary-${id}`,
 
   // Drones & Telemetry
   droneRow: (id: string) => `drone-row-${id}`,

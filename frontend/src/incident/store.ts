@@ -17,6 +17,7 @@ import {
 } from '@cockpit/protocol';
 import { config } from '../config';
 import { incidentApi } from './api';
+import { stepStationaryTracker, type StationaryTracker } from './geo';
 import { classifyFreshnessForDisplay, stepFreshnessHysteresis, type HysteresisTracker } from './freshness';
 import {
   createUuid,
@@ -100,6 +101,7 @@ export interface IncidentStoreState {
   flags: Record<string, boolean>;
   telemetry: Record<string, Record<string, TelemetrySlot>>;
   droneTracks: Record<string, LatLng[]>;
+  participantStationary: Record<string, StationaryTracker>;
   videoHealth: Record<string, VideoHealthInput>;
   freshness: Record<string, FreshnessResult>;
   hysteresis: Record<string, HysteresisTracker>;
@@ -207,7 +209,21 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
 
     const nextState = reduceEvent(curState, ev);
     const nextEvents = [...s.events, ev];
-    set({ state: nextState, events: nextEvents });
+    let nextStationary = s.participantStationary;
+    if (ev.type === 'participant.location') {
+      const loc = ev.data as { participantId?: string; lat?: number; lng?: number };
+      if (loc.participantId && typeof loc.lat === 'number' && typeof loc.lng === 'number') {
+        nextStationary = {
+          ...s.participantStationary,
+          [loc.participantId]: stepStationaryTracker(
+            s.participantStationary[loc.participantId],
+            { lat: loc.lat, lng: loc.lng },
+            ev.ts,
+          ),
+        };
+      }
+    }
+    set({ state: nextState, events: nextEvents, participantStationary: nextStationary });
     appendLog('event', `seq=${ev.seq} type=${ev.type}`);
 
     if (config.metricsEnabled) {
@@ -261,6 +277,7 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
     flags: {},
     telemetry: {},
     droneTracks: {},
+    participantStationary: {},
     videoHealth: {},
     freshness: {},
     hysteresis: {},
@@ -328,11 +345,24 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
         onSnapshot: (snap: IncidentSocketSnapshot) => {
           updateOffset(snap.serverNow, 40);
           const firstDrone = Object.values(snap.state.drones).find((d) => d.detachedAt === null)?.deviceId ?? null;
-          set((s) => ({
-            state: snap.state,
-            participantId: snap.you,
-            selectedDroneId: s.selectedDroneId ?? firstDrone,
-          }));
+          set((s) => {
+            const nextStationary = { ...s.participantStationary };
+            for (const p of Object.values(snap.state.participants)) {
+              if (p.presence === 'joined' && p.location) {
+                nextStationary[p.id] = stepStationaryTracker(
+                  nextStationary[p.id],
+                  { lat: p.location.lat, lng: p.location.lng },
+                  p.location.ts,
+                );
+              }
+            }
+            return {
+              state: snap.state,
+              participantId: snap.you,
+              selectedDroneId: s.selectedDroneId ?? firstDrone,
+              participantStationary: nextStationary,
+            };
+          });
           appendLog('snapshot', `lastSeq=${snap.lastSeq} (prev=${lastSeqBeforeDisconnect})`);
 
           // Auto-confirm delivery on any unseen messages in snapshot
@@ -389,6 +419,22 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
               }
             }
 
+            let nextStationary = s.participantStationary;
+            if (env.deviceId.startsWith('p:') && env.attribute === 'location' && !env.retained) {
+              const pid = env.deviceId.slice(2);
+              const pl = env.payload as { lat?: number; lng?: number } | null;
+              if (pl && typeof pl.lat === 'number' && typeof pl.lng === 'number') {
+                nextStationary = {
+                  ...s.participantStationary,
+                  [pid]: stepStationaryTracker(
+                    s.participantStationary[pid],
+                    { lat: pl.lat, lng: pl.lng },
+                    env.gwTs,
+                  ),
+                };
+              }
+            }
+
             let nextVideoHealth = s.videoHealth;
             if (!env.deviceId.startsWith('p:') && env.attribute === 'video') {
               const vp = env.payload as VideoPayload;
@@ -409,6 +455,7 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
             return {
               telemetry: { ...s.telemetry, [env.deviceId]: devTel },
               droneTracks: nextTracks,
+              participantStationary: nextStationary,
               videoHealth: nextVideoHealth,
             };
           });
@@ -446,6 +493,7 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
         socketStatus: 'disconnected',
         telemetry: {},
         droneTracks: {},
+        participantStationary: {},
         videoHealth: {},
         freshness: {},
         hysteresis: {},

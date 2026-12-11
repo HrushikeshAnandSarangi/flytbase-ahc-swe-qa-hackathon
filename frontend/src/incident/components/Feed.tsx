@@ -1,5 +1,5 @@
 import { incidentApi } from '../api';
-import { formatRelativeAge, formatShortTime } from '../geo';
+import { formatRelativeAge, formatShortTime, STATIONARY_ALERT_MS } from '../geo';
 import { useIncidentStore } from '../store';
 import { LIR_TESTIDS } from '../testids';
 
@@ -7,6 +7,7 @@ export function Feed() {
   const state = useIncidentStore((s) => s.state);
   const participantKey = useIncidentStore((s) => s.participantKey);
   const freshness = useIncidentStore((s) => s.freshness);
+  const participantStationary = useIncidentStore((s) => s.participantStationary);
   const nowMs = useIncidentStore((s) => s.nowMs);
   const selectShare = useIncidentStore((s) => s.selectShare);
   const panTo = useIncidentStore((s) => s.panTo);
@@ -28,6 +29,22 @@ export function Feed() {
     })
     .filter((x): x is { id: string; text: string; at: { lat: number; lng: number } | null } => x !== null);
 
+  const stationaryWarnings = Object.values(state.participants)
+    .filter((p) => p.presence === 'joined' && p.connection === 'connected')
+    .map((p) => {
+      const st = participantStationary[p.id];
+      if (!st) return null;
+      const elapsed = nowMs - st.sinceTs;
+      if (elapsed < STATIONARY_ALERT_MS) return null;
+      const mins = Math.floor(elapsed / 60_000);
+      return {
+        id: `stationary-${p.id}`,
+        text: `${p.name} has been stationary for ${mins}m — at ${st.anchor.lat.toFixed(4)}, ${st.anchor.lng.toFixed(4)}`,
+        at: st.anchor,
+      };
+    })
+    .filter((x): x is { id: string; text: string; at: { lat: number; lng: number } } => x !== null);
+
   const shares = Object.values(state.shares).sort((a, b) => b.at - a.at);
   const keyEvents = [...state.keyEvents].reverse();
 
@@ -35,7 +52,7 @@ export function Feed() {
     <div className="lir-section">
       <h2>Activity Feed</h2>
 
-      {silentWarnings.map((w) => (
+      {[...silentWarnings, ...stationaryWarnings].map((w) => (
         <div key={w.id} className="lir-error-box" style={{ fontSize: 12 }}>
           ⚠ {w.text}{' '}
           {w.at && (

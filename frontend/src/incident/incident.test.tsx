@@ -3,11 +3,16 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { createEmptyIncidentState, foldEvents, type IncidentEvent } from '@cockpit/protocol';
 import { BriefingPanel } from './components/BriefingPanel';
+import { Feed } from './components/Feed';
+import { ParticipantList } from './components/ParticipantList';
 import { TelemetryGrid } from './components/TelemetryGrid';
 import { stepFreshnessHysteresis } from './freshness';
+import { stepStationaryTracker } from './geo';
 import { loadOutbox, saveOutbox } from './outbox';
 import { JoinPage } from './pages/JoinPage';
 import { ReviewPage } from './pages/ReviewPage';
+import { StartPage } from './pages/StartPage';
+import { encodeQrMatrix } from './qr';
 import { incidentApi } from './api';
 import { useIncidentStore } from './store';
 
@@ -246,5 +251,97 @@ describe('incident frontend phase 4', () => {
     revSpy.mockRestore();
     evSpy.mockRestore();
     verSpy.mockRestore();
+  });
+
+  it('generates valid QR matrices and renders start-qr-code on StartPage', async () => {
+    const url = 'http://localhost:4010/i/0q4yEgn3Q7wfOwt33XQkRA';
+    const m = encodeQrMatrix(url);
+    expect(m.length).toBeGreaterThanOrEqual(29);
+    expect(m[0].length).toBe(m.length);
+    // 7x7 finder corners are dark on outer border & 3x3 center
+    expect(m[0][0]).toBe(true);
+    expect(m[3][3]).toBe(true);
+    expect(m[1][1]).toBe(false);
+    expect(m[0][m.length - 1]).toBe(true);
+    expect(m[m.length - 1][0]).toBe(true);
+
+    const devSpy = vi.spyOn(incidentApi, 'getDevices').mockResolvedValue({ orgId: 'flytbase', devices: [] });
+    const createSpy = vi.spyOn(incidentApi, 'createIncident').mockResolvedValue({
+      incidentId: 'inc-qr',
+      joinToken: '0q4yEgn3Q7wfOwt33XQkRA',
+      joinUrlPath: '/i/0q4yEgn3Q7wfOwt33XQkRA',
+      reviewKey: 'rk-qr',
+      reviewUrlPath: '/review/inc-qr?rk=rk-qr',
+      participantId: 'pid_owner',
+      participantKey: 'pk-owner',
+    });
+
+    render(
+      <MemoryRouter>
+        <StartPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByTestId('start-title'), { target: { value: 'Tank Fire' } });
+    fireEvent.change(screen.getByTestId('start-name'), { target: { value: 'Asha' } });
+    fireEvent.click(screen.getByTestId('start-submit'));
+
+    const qrEl = await screen.findByTestId('start-qr-code');
+    expect(qrEl.tagName.toLowerCase()).toBe('svg');
+
+    devSpy.mockRestore();
+    createSpy.mockRestore();
+  });
+
+  it('tracks stationary duration (<5m keeps sinceTs) and shows STATIONARY chip + Feed alert after 10m', () => {
+    const t0 = 1_700_000_000_000;
+    const s1 = stepStationaryTracker(undefined, { lat: 18.5613, lng: 73.6944 }, t0);
+    // Tiny GPS jitter (~1 m) preserves stationary start time
+    const s2 = stepStationaryTracker(s1, { lat: 18.561308, lng: 73.694405 }, t0 + 120_000);
+    expect(s2.sinceTs).toBe(t0);
+    // Significant move (~50 m) resets sinceTs
+    const s3 = stepStationaryTracker(s2, { lat: 18.5618, lng: 73.6944 }, t0 + 180_000);
+    expect(s3.sinceTs).toBe(t0 + 180_000);
+
+    const base = t0;
+    const ev = (seq: number, type: string, data: unknown): IncidentEvent => ({
+      seq,
+      id: `evt_${seq}`,
+      ts: base + seq * 1000,
+      type,
+      actor: 'pid_2',
+      data,
+      prev: 'GENESIS',
+      hash: `h_${seq}`,
+    });
+    const state = foldEvents(
+      [
+        ev(1, 'incident.started', { incidentId: 'inc-stat', title: 'Park Search' }),
+        ev(2, 'participant.joined', { participantId: 'pid_2', name: 'Ravi', org: 'Rescue', role: 'field', isOwner: false }),
+      ],
+      createEmptyIncidentState('inc-stat'),
+    );
+
+    useIncidentStore.setState({
+      state,
+      participantId: 'pid_1',
+      nowMs: t0 + 12 * 60_000,
+      participantStationary: {
+        pid_2: { anchor: { lat: 18.5613, lng: 73.6944 }, sinceTs: t0 },
+      },
+      freshness: {
+        'participant:pid_2': { state: 'live', ageMs: 2000, lagMs: 50, reason: 'Updating normally' },
+      },
+    });
+
+    render(
+      <>
+        <ParticipantList />
+        <Feed />
+      </>,
+    );
+
+    expect(screen.getByTestId('participant-stationary-pid_2').textContent).toBe('STATIONARY 12m');
+    expect(screen.getByText(/Ravi has been stationary for 12m/i)).toBeInTheDocument();
   });
 });

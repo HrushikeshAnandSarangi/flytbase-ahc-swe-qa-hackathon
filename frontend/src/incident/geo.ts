@@ -58,3 +58,24 @@ export function initialsOf(name: string): string {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
+
+export const STATIONARY_RADIUS_M = 5;
+export const STATIONARY_ALERT_MS = 10 * 60_000;
+
+export interface StationaryTracker {
+  anchor: LatLng;
+  sinceTs: number;
+}
+
+export function stepStationaryTracker(
+  prev: StationaryTracker | undefined,
+  pt: LatLng,
+  ts: number,
+  radiusM = STATIONARY_RADIUS_M,
+): StationaryTracker {
+  if (!prev) return { anchor: pt, sinceTs: ts };
+  if (haversineMeters(prev.anchor, pt) >= radiusM) {
+    return { anchor: pt, sinceTs: ts };
+  }
+  return prev;
+}

@@ -6,9 +6,9 @@
 
 | # | Headline Metric | Measured Value | Target / Verdict | Date / Commit |
 |---|---|---|---|---|
-| 1 | §6 moments handled | `32 of ~35` implemented (QR code & 10-min stationary chip deferred as P2; live browser render `not measured` due to host webview timeout) | All P0 + core P1 flows implemented & tested | 2026-12-11 (`feat/incident`) |
-| 2 | Freshness correctness under faults | `3/3` checked live states exact (`live`, `delayed`, `stale`) + `33/33` unit cases; **0** old-as-live cases | Pass (0 old-as-live) | 2026-12-11 (`feat/incident`) |
-| 3 | Propagation latency p95 & fault detect/recover | Median `6 ms`, p95 `50 ms`; `socket-drop` detect `5356 ms`, recover `682 ms`; `socket-kick` recover `984 ms` | Pass (p95 < 1 s, detect ≤ 6 s, recover < 10 s) | 2026-12-11 (`feat/incident`) |
+| 1 | §6 moments handled | `35 of 35` implemented (all P0, P1, and P2 QR + stationary searcher checks; real Chrome desktop + mobile verified) | All §6 moments implemented & browser-verified | 2026-12-11 (`feat/incident`) |
+| 2 | Freshness correctness under faults | `3/3` checked API states (`live`, `delayed`, `stale`) + Chrome DOM `socket-drop` (`stale` `5021 ms`, recover `517 ms`) + `33/33` unit cases; **0** old-as-live cases | Pass (0 old-as-live) | 2026-12-11 (`feat/incident`) |
+| 3 | Propagation latency p95 & fault detect/recover | Median `6 ms`, p95 `50 ms`; `socket-drop` detect `5356 ms` (Chrome `5021 ms`), recover `682 ms` (Chrome `517 ms`); `socket-kick` recover `984 ms` | Pass (p95 < 1 s, detect ≤ 6 s, recover < 10 s) | 2026-12-11 (`feat/incident`) |
 | 4 | Part 2 bugs injected vs caught | `out of scope (Part 1)` | Deferred to Part 2 | — |
 | 5 | False alarms on healthy build | `out of scope (Part 1)` | Deferred to Part 2 | — |
 | 6 | Test run cost & time (fast vs full) | `out of scope (Part 1)` | Deferred to Part 2 | — |
@@ -61,8 +61,8 @@
 | §6.4 delivery, urgent, ack | `done` | Receipts + `UrgentBanner` ≥ 72 px ACK |
 | §6.5 asking the drone team | `done` | `RequestsInbox` with nearest-drone distances & `Follow` |
 | §6.7 shift change | `done` | `owner.transfer` |
-| §6.1 silent participant | `done` | Derived > 60 s stale alert in `Feed` (10-min stationary chip deferred P2) |
-| §7.6 newcomer in 2 minutes | `done` | Deterministic `BriefingPanel` |
+| §6.1 silent & stationary searcher | `done` | > 60 s stale alert + 10-min <5 m stationary `STATIONARY` chip in `ParticipantList` & `Feed` |
+| §7.6 newcomer in 2 minutes | `done` | Deterministic `BriefingPanel` (desktop + mobile) |
 
 ## 4. Measured Real-Time Quality & Load Runs (Section 18.3)
 
@@ -79,4 +79,13 @@
 ### Multi-Participant Load & Persistence Check (`tools/sim-participants.mjs` + `docker compose restart backend`)
 - `8` simulated participants + `1` owner (`9` active participants), `2` drones, `50` events appended.
 - `docker compose restart backend`: recovered all `9` active participants and `2` attached drones cleanly from `/data/incidents`.
-- **Not measured in automated harness:** browser heap/FPS over a 10-minute run and Fast-3G join timing (`webview_browser` host bridge timed out after 60 s).
+
+### Real-Browser E2E Smoke & Fast-3G Run (`tools/browser-smoke.mjs`, headless Chrome via CDP)
+- **Desktop (`1280×800`) + Mobile (`390×844` Fast-3G `1.6 Mbps / 750 Kbps / 150 ms RTT`):**
+  - `/start` created incident with scannable zero-dep SVG QR (`start-qr-code`), opened room.
+  - Mobile Fast-3G (unbundled Vite dev) loaded join form, double-clicked Join rapidly → **1** `Ravi` participant (no duplicate), auto-opened mobile `BriefingPanel` (`fast3gJoinMs = 19346 ms`).
+  - `drone-1` takeoff → live marker DOM `data-lat`/`data-lng` moved (`18.5613, 73.6944` → `18.561361, 73.694469`), `window.__LIR__.mapSnapshot()` verified.
+  - `socket-drop 100%` fault → Chrome DOM flipped to `data-freshness="stale"` in `5021 ms`; cleared → recovered to `"live"` in `517 ms`.
+  - Urgent chat ACK + offline network toggle queue/flush (`offlineMsgCount = 1`, `0` duplicates).
+  - Read-only `ReviewPage`: `Integrity verified ✓ (26)`, `hasChatInput: false`, `hasScrubber: true`.
+  - Desktop live rendering performance: `59 FPS`, `20.1 MB` JS heap, **`0` console/uncaught errors**.

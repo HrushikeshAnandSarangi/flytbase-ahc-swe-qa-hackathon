@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { CreateIncidentResponse, DeviceInfo, LatLng } from '@cockpit/protocol';
 import { ApiHttpError, incidentApi } from '../api';
+import { QrCode } from '../components/QrCode';
 import { saveIdentity, saveReviewKey } from '../identity';
 import { createUuid } from '../outbox';
 import { LIR_TESTIDS } from '../testids';
@@ -116,6 +117,7 @@ export function StartPage() {
                 </button>
               )}
             </div>
+            <QrCode value={fullJoinUrl} testId={LIR_TESTIDS.startQrCode} />
           </div>
 
           <div className="lir-copy-box">

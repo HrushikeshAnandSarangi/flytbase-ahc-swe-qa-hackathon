@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChatMessage, MessageScope } from '@cockpit/protocol';
 import { formatShortTime } from '../geo';
-import { useIncidentStore } from '../store';
+import { incidentSocket, useIncidentStore } from '../store';
 import { LIR_TESTIDS } from '../testids';
 import { Composer } from './Composer';
 
@@ -10,7 +10,6 @@ export function ChatPanel() {
   const participantId = useIncidentStore((s) => s.participantId);
   const socketStatus = useIncidentStore((s) => s.socketStatus);
   const outbox = useIncidentStore((s) => s.outbox);
-  const sendCommand = useIncidentStore((s) => s.sendCommand);
   const retryOutboxItem = useIncidentStore((s) => s.retryOutboxItem);
   const discardOutboxItem = useIncidentStore((s) => s.discardOutboxItem);
   const panTo = useIncidentStore((s) => s.panTo);
@@ -18,34 +17,42 @@ export function ChatPanel() {
   const [scope, setScope] = useState<MessageScope>('all');
   const [recipients, setRecipients] = useState<string[]>([]);
   const [expandedReceiptsId, setExpandedReceiptsId] = useState<string | null>(null);
+  const seenSentRef = useRef<Set<string>>(new Set());
 
-  const messages = state ? Object.values(state.messages).sort((a, b) => a.sentAt - b.sentAt) : [];
+  const visibleMessages = useMemo(() => {
+    const messages = state ? Object.values(state.messages).sort((a, b) => a.sentAt - b.sentAt) : [];
+    return messages.filter((m) => {
+      if (scope === 'all') return m.scope === 'all';
+      if (!participantId) return false;
+      if (scope === 'direct') {
+        if (m.scope !== 'direct') return false;
+        if (recipients.length === 0) return m.from === participantId || m.audience.includes(participantId);
+        const target = recipients[0];
+        return (m.from === participantId && m.audience.includes(target)) || (m.from === target && m.audience.includes(participantId));
+      }
+      return m.scope === 'group' && (m.from === participantId || m.audience.includes(participantId));
+    });
+  }, [state, scope, recipients, participantId]);
 
-  const visibleMessages = messages.filter((m) => {
-    if (scope === 'all') return m.scope === 'all';
-    if (!participantId) return false;
-    if (scope === 'direct') {
-      if (m.scope !== 'direct') return false;
-      if (recipients.length === 0) return m.from === participantId || m.audience.includes(participantId);
-      const target = recipients[0];
-      return (m.from === participantId && m.audience.includes(target)) || (m.from === target && m.audience.includes(participantId));
-    }
-    return m.scope === 'group' && (m.from === participantId || m.audience.includes(participantId));
-  });
-
-  // Mark visible incoming messages as seen
+  // Mark visible incoming messages as seen once per message
   useEffect(() => {
     if (!participantId || socketStatus !== 'connected') return;
     for (const m of visibleMessages) {
       if (
         m.from !== participantId &&
         (m.scope === 'all' || m.audience.includes(participantId)) &&
-        m.receipts[participantId]?.seenAt === undefined
+        m.receipts[participantId]?.seenAt === undefined &&
+        !seenSentRef.current.has(m.id)
       ) {
-        void sendCommand('message.seen', { messageId: m.id });
+        seenSentRef.current.add(m.id);
+        void incidentSocket.sendCmd({
+          cmdId: `seen_${m.id}_${participantId}`,
+          type: 'message.seen',
+          data: { messageId: m.id },
+        });
       }
     }
-  }, [visibleMessages, participantId, socketStatus, sendCommand]);
+  }, [visibleMessages, participantId, socketStatus]);
 
   if (!state) return null;
 

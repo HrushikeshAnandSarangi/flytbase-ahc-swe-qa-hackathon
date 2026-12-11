@@ -69,9 +69,9 @@ Measured on the live Docker Compose stack (`2026-12-11`) using `tools/measure.mj
 
 | # | Headline Metric | Measured Value | Target / Verdict |
 |---|---|---|---|
-| 1 | §6 moments handled | `32 of ~35` implemented (P2 QR code & 10-min stationary chip deferred; interactive browser click-through blocked by host webview timeout) | All P0 + core P1 implemented |
-| 2 | Freshness correctness under faults | `3/3` live fault checks (`live`, `delayed`, `stale`) + `33/33` classifier unit cases; **0** old-as-live cases | Pass |
-| 3 | Propagation latency & fault timing | Median `6 ms`, p95 `50 ms`; `socket-drop` detect `5356 ms`, recover `682 ms`; `socket-kick` recover `984 ms` (`0` lost events) | Pass |
+| 1 | §6 moments handled | `35 of 35` implemented (all P0, P1, and P2 QR + 10-min stationary searcher; real Chrome desktop + mobile verified) | Pass |
+| 2 | Freshness correctness under faults | `3/3` API fault checks + Chrome DOM `socket-drop` (`5021 ms` stale, `517 ms` live) + `33/33` unit cases; **0** old-as-live cases | Pass |
+| 3 | Propagation latency & Chrome runtime | Median `6 ms`, p95 `50 ms`; Chrome `59 FPS`, `20.1 MB` heap, `0` console/uncaught errors | Pass |
 | 4 | Marker accuracy vs simulator truth | `0 m` delta (`drone-1` vs `/api/control/state`) | Pass (< 5 m) |
 | 5 | Persistence & integrity | `9` participants + `2` drones survived `docker compose restart backend`; `/verify` `ok: true` (`58` events) and tamper detected | Pass |
 | 6 | Part 2 testing metrics (bugs caught, false alarms, run cost) | `out of scope (Part 1)` — hooks (`__LIR__`, `testids`, `GET /api/flags`, `GET /api/metrics`) built & verified | Ready for Part 2 |

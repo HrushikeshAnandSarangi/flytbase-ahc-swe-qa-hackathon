@@ -6,7 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Added zero-dependency ISO/IEC 18004 Byte-mode QR code SVG encoder (`frontend/src/incident/qr.ts`, `QrCode.tsx`) rendered on `StartPage` (`start-qr-code`) for instant phone scanning.
+- Added 10-minute stationary searcher detection (`stepStationaryTracker` in `geo.ts`, tracked per participant in `store.ts`) displaying a `STATIONARY <N>m` badge in `ParticipantList` and an alert in `Feed`.
+- Added headless Chrome CDP end-to-end smoke runner (`tools/browser-smoke.mjs`) testing desktop + mobile `390×844` Fast-3G join, live map DOM motion, fault staleness/recovery, urgent ACK, offline queue recovery, JS heap/FPS, and read-only `ReviewPage` verification (`0` console errors).
+
 ### Fixed
+- Fixed an infinite re-render loop (`Maximum update depth exceeded`) in `ChatPanel.tsx` by memoizing `visibleMessages` and tracking seen confirmations in a ref (`seenSentRef`) with `incidentSocket.sendCmd`.
+- Fixed initial join briefing drawer visibility on mobile viewports (`RoomPage.tsx` now switches mobile tab to `more` when `justJoined` is true).
 - Fixed live drone markers appearing frozen/stacked on `LiveMap.tsx` by replacing the starved 100 ms `useEffect` debounce with a 250 ms (4 Hz) leading+trailing throttle, scoping initial `fitBounds` to within 50 km of scene targets (drones/incident/annotations) so distant real GPS positions do not zoom out to country scale, adding `zIndexOffset` priority for moving/selected drones, and adding a `Fit drones` map control.
 
 ### Phase 10 — Tooling, Measurements, Hardening & Design Doc
