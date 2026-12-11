@@ -15,6 +15,7 @@ import {
 import type { Namespace, Server, Socket } from 'socket.io';
 import type { RetainedStore } from '../socket/retained.js';
 import { haversineMeters, INCIDENT_TIMINGS } from './config.js';
+import { flag } from './flags.js';
 import type { DroneLiveTracker } from './freshness-watch.js';
 import type { IncidentService } from './service.js';
 
@@ -363,8 +364,16 @@ export class IncidentGateway {
       this.lastGwTsByTopic.set(msg.topic, { payload: msg.payload, origGwTs: meta.origGwTs });
     }
 
-    const incidentIds = this.incidentsByDrone.get(parsed.deviceId);
-    if (!incidentIds || incidentIds.size === 0) return;
+    const attachedIds = this.incidentsByDrone.get(parsed.deviceId);
+    const leakBug = flag('unattached_drone_leak');
+    const targetList = leakBug
+      ? Array.from(this.service.incidents.values())
+          .filter((i) => i.state.meta.status === 'active')
+          .map((i) => i.meta.id)
+      : attachedIds
+        ? Array.from(attachedIds)
+        : [];
+    if (targetList.length === 0) return;
 
     const now = Date.now();
     const srcTs = this.extractSrcTs(msg.payload);
@@ -398,7 +407,7 @@ export class IncidentGateway {
     }
 
     // Fan out to each attached active incident (respecting lite thinning)
-    for (const incidentId of incidentIds) {
+    for (const incidentId of targetList) {
       const inc = this.service.getIncident(incidentId);
       if (!inc || inc.state.meta.status === 'ended') continue;
 

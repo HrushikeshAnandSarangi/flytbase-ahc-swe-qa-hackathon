@@ -9,9 +9,9 @@
 | 1 | §6 moments handled | `35 of 35` implemented (all P0, P1, and P2 QR + stationary searcher checks; real Chrome desktop + mobile verified) | All §6 moments implemented & browser-verified | 2026-12-11 (`feat/incident`) |
 | 2 | Freshness correctness under faults | `3/3` checked API states (`live`, `delayed`, `stale`) + Chrome DOM `socket-drop` (`stale` `5021 ms`, recover `517 ms`) + `33/33` unit cases; **0** old-as-live cases | Pass (0 old-as-live) | 2026-12-11 (`feat/incident`) |
 | 3 | Propagation latency p95 & fault detect/recover | Median `6 ms`, p95 `50 ms`; `socket-drop` detect `5356 ms` (Chrome `5021 ms`), recover `682 ms` (Chrome `517 ms`); `socket-kick` recover `984 ms` | Pass (p95 < 1 s, detect ≤ 6 s, recover < 10 s) | 2026-12-11 (`feat/incident`) |
-| 4 | Part 2 bugs injected vs caught | `out of scope (Part 1)` | Deferred to Part 2 | — |
-| 5 | False alarms on healthy build | `out of scope (Part 1)` | Deferred to Part 2 | — |
-| 6 | Test run cost & time (fast vs full) | `out of scope (Part 1)` | Deferred to Part 2 | — |
+| 4 | Part 2 bugs injected vs caught | `7 / 7 caught (100%)` via blind Gherkin Chrome CDP runner (`double_join_bug`, `stale_as_live`, `map_wrong_coords`, `frozen_video_live`, `unattached_drone_leak`, `offline_queue_drop`, `review_missing_audit`) | Pass (100% caught; see `docs/MUTATION_REPORT.md`) | 2026-12-11 (`feat/incident`) |
+| 5 | False alarms on healthy build | `0 false alarms` (`8/8` blind Gherkin scenarios pass on clean build in `30.5 s`) | Pass (0 false alarms) | 2026-12-11 (`feat/incident`) |
+| 6 | Test run cost & time (fast vs full) | Fast Vitest suite: `91/91` in `16.2 s`; Single blind Chrome suite: `30.5 s`; Full 8-run Mutation Matrix: `244.4 s` (`$0` runtime LLM cost) | Measured & reproducible | 2026-12-11 (`feat/incident`) |
 
 ## 2. Phase Gate Progress (Section 18.1)
 

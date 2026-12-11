@@ -17,6 +17,13 @@ import { MapLegend } from './MapLegend';
 const DEFAULT_CENTER: [number, number] = [18.5613, 73.6944];
 const SYNC_INTERVAL_MS = 250; // <= 4 Hz throttle
 
+export function mapPositionToLatLng(lat: number, lng: number, wrongCoordsBug = false): { lat: number; lng: number } {
+  if (wrongCoordsBug) {
+    return { lat: lat + 0.0025, lng };
+  }
+  return { lat, lng };
+}
+
 const KIND_STYLE: Record<AnnotationKind, { color: string; dash?: string }> = {
   incident_location: { color: '#ef4444' },
   hazard: { color: '#f97316', dash: '6 4' },
@@ -280,10 +287,15 @@ export function LiveMap({
       const att = !curOverride
         ? (curTel[d.deviceId]?.attitude?.payload as AttitudePayload | undefined)
         : undefined;
-      const lat = gp?.position?.latitude ?? d.last?.lat;
-      const lng = gp?.position?.longitude ?? d.last?.lng;
+      const rawLat = gp?.position?.latitude ?? d.last?.lat;
+      const rawLng = gp?.position?.longitude ?? d.last?.lng;
       const heightM = gp?.position?.height ?? d.last?.heightM ?? 0;
-      if (lat === undefined || lng === undefined) continue;
+      if (rawLat === undefined || rawLng === undefined) continue;
+      const { lat, lng } = mapPositionToLatLng(
+        rawLat,
+        rawLng,
+        !curOverride && useIncidentStore.getState().flag('map_wrong_coords'),
+      );
 
       const f = curOverride
         ? { state: 'unavailable' as const, ageMs: null, lagMs: null, reason: 'Review replay' }

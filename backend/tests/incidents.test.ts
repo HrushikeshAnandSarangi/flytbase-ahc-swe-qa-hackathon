@@ -403,11 +403,16 @@ describe('incidents backend integration', () => {
   });
 
   it('11. exposes default-false flags and validates media uploads', async () => {
-    expect(FLAG_NAMES).toHaveLength(0);
+    expect(FLAG_NAMES.length).toBeGreaterThanOrEqual(7);
+    for (const name of FLAG_NAMES) {
+      expect(flag(name)).toBe(false);
+    }
     expect(flag('nonexistent')).toBe(false);
     const fl = await request(app.app).get('/api/flags');
     expect(fl.status).toBe(200);
-    expect(fl.body.flags).toEqual({});
+    for (const name of FLAG_NAMES) {
+      expect(fl.body.flags[name]).toBe(false);
+    }
 
     const inc = await createTestIncident('Media Test');
     // Invalid magic bytes rejected with 400

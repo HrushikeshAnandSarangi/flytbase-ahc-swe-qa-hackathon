@@ -23,8 +23,12 @@ export interface HysteresisTracker {
 /**
  * Seam for freshness classification in the UI (§12.3).
  */
-export function classifyFreshnessForDisplay(input: FreshnessInput): FreshnessResult {
-  return classifyFreshness(input);
+export function classifyFreshnessForDisplay(input: FreshnessInput, staleAsLiveBug = false): FreshnessResult {
+  const res = classifyFreshness(input);
+  if (staleAsLiveBug && res.state === 'stale') {
+    return { ...res, state: 'live', reason: 'stale_as_live bug active' };
+  }
+  return res;
 }
 
 /**

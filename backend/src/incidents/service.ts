@@ -27,6 +27,7 @@ import {
   type Share,
 } from '@cockpit/protocol';
 import { haversineMeters, INCIDENT_TIMINGS } from './config.js';
+import { flag } from './flags.js';
 import {
   EventLogStore,
   hashSecret,
@@ -254,6 +255,7 @@ export class IncidentService {
   }
 
   dedupeParticipant(inc: IncidentEntry, clientJoinId: string): string | null {
+    if (flag('double_join_bug')) return null;
     return inc.meta.clientJoinIds[clientJoinId] ?? null;
   }
 

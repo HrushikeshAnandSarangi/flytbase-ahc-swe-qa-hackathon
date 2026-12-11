@@ -6,7 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Added
+### Added (Part 2 Testing & Demo Readiness)
+- Populated `FLAG_NAMES` in `backend/src/incidents/flags.ts` with 7 switchable Level 1–3 bugs (`double_join_bug`, `stale_as_live`, `map_wrong_coords`, `frozen_video_live`, `unattached_drone_leak`, `offline_queue_drop`, `review_missing_audit`), broadcast live over `/incident` on toggle, and added an interactive **Part 2 Demo — Switchable Bug Flags** panel to `backend/public/dashboard.html`.
+- Added Gherkin BDD feature suite (`tests/e2e/incident.feature`) mapped to Levels 1–3, §6 moments, and §8.1 freshness, executed by the strictly blind Chrome CDP oracle runner (`tools/test-system.mjs`) and automated mutation matrix (`tools/run-mutation-suite.mjs` → `docs/MUTATION_REPORT.md`, `7/7` caught, `0` false alarms).
+- Finalized submission-ready 2-page [DESIGN.md](docs/DESIGN.md) covering Part 1 + Part 2 architecture, semantic oracles, mutation results, flakiness/cost controls, and next steps.
+
+### Added (Part 1 Completions)
 - Added zero-dependency ISO/IEC 18004 Byte-mode QR code SVG encoder (`frontend/src/incident/qr.ts`, `QrCode.tsx`) rendered on `StartPage` (`start-qr-code`) for instant phone scanning.
 - Added 10-minute stationary searcher detection (`stepStationaryTracker` in `geo.ts`, tracked per participant in `store.ts`) displaying a `STATIONARY <N>m` badge in `ParticipantList` and an alert in `Feed`.
 - Added headless Chrome CDP end-to-end smoke runner (`tools/browser-smoke.mjs`) testing desktop + mobile `390×844` Fast-3G join, live map DOM motion, fault staleness/recovery, urgent ACK, offline queue recovery, JS heap/FPS, and read-only `ReviewPage` verification (`0` console errors).

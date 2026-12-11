@@ -109,7 +109,12 @@ export function RoomPage() {
       }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const onOnline = () => void useIncidentStore.getState().flushOutbox();
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('online', onOnline);
+    };
   }, []);
 
   const tick = useCallback(() => {

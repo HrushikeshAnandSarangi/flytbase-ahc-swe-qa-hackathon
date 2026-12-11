@@ -22,8 +22,13 @@ export function JoinPage({ joinToken, onJoined }: JoinPageProps) {
   const [role, setRole] = useState<ParticipantRole>(last.role);
   const [joining, setJoining] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [flags, setFlags] = useState<Record<string, boolean>>({});
   const joiningRef = useRef(false);
   const clientJoinId = useMemo(() => createUuid(), [joinToken]);
+
+  useEffect(() => {
+    void incidentApi.getFlags().then((r) => setFlags(r.flags)).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -48,13 +53,16 @@ export function JoinPage({ joinToken, onJoined }: JoinPageProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (joiningRef.current || joining) return;
+    const doubleJoinBug = flags.double_join_bug === true;
+    if (!doubleJoinBug && (joiningRef.current || joining)) return;
     if (!name.trim()) {
       setSubmitError('Please enter your name.');
       return;
     }
-    joiningRef.current = true;
-    setJoining(true);
+    if (!doubleJoinBug) {
+      joiningRef.current = true;
+      setJoining(true);
+    }
     setSubmitError(null);
     try {
       const cleanName = name.trim();
@@ -178,7 +186,7 @@ export function JoinPage({ joinToken, onJoined }: JoinPageProps) {
         <button
           type="submit"
           className="btn btn-primary lir-btn-xl"
-          disabled={joining || !info || !name.trim()}
+          disabled={(!flags.double_join_bug && joining) || !info || !name.trim()}
           data-testid={LIR_TESTIDS.joinSubmit}
         >
           {joining ? 'Joining…' : 'Join incident'}

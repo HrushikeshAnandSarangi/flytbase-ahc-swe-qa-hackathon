@@ -14,6 +14,9 @@
 
 services:
   backend:
+    environment:
+      DEBUG_ENDPOINTS: ${DEBUG_ENDPOINTS:-true}
+      METRICS: ${METRICS:-true}
     develop:
       watch:
         - path: ./backend/src

@@ -254,7 +254,7 @@ describe('incident frontend phase 4', () => {
   });
 
   it('generates valid QR matrices and renders start-qr-code on StartPage', async () => {
-    const url = 'http://localhost:4010/i/0q4yEgn3Q7wfOwt33XQkRA';
+    const url = 'http://localhost:4010/i/test-join-token-123456';
     const m = encodeQrMatrix(url);
     expect(m.length).toBeGreaterThanOrEqual(29);
     expect(m[0].length).toBe(m.length);
@@ -268,8 +268,8 @@ describe('incident frontend phase 4', () => {
     const devSpy = vi.spyOn(incidentApi, 'getDevices').mockResolvedValue({ orgId: 'flytbase', devices: [] });
     const createSpy = vi.spyOn(incidentApi, 'createIncident').mockResolvedValue({
       incidentId: 'inc-qr',
-      joinToken: '0q4yEgn3Q7wfOwt33XQkRA',
-      joinUrlPath: '/i/0q4yEgn3Q7wfOwt33XQkRA',
+      joinToken: 'test-join-token-123456',
+      joinUrlPath: '/i/test-join-token-123456',
       reviewKey: 'rk-qr',
       reviewUrlPath: '/review/inc-qr?rk=rk-qr',
       participantId: 'pid_owner',

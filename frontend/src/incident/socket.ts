@@ -20,6 +20,7 @@ export interface IncidentSocketCallbacks {
   onTelemetry: (env: IncidentTelemetryEnvelope) => void;
   onEnded: (data: { endedAt: number }) => void;
   onPong: (data: { serverNow: number; rttMs: number }) => void;
+  onFlags?: (flags: Record<string, boolean>) => void;
   onAuthRejected?: (reason: string) => void;
   getLastSeq: () => number;
 }
@@ -56,6 +57,9 @@ export class IncidentSocketClient {
     socket.on('snapshot', (snap: IncidentSocketSnapshot) => cb.onSnapshot(snap));
     socket.on('event', (ev: IncidentEvent) => cb.onEvent(ev));
     socket.on('telemetry', (env: IncidentTelemetryEnvelope) => cb.onTelemetry(env));
+    socket.on('flags', (data: { flags?: Record<string, boolean> }) => {
+      if (data?.flags) cb.onFlags?.(data.flags);
+    });
     socket.on('ended', (data: { endedAt: number }) => {
       this.ended = true;
       cb.onEnded(data);

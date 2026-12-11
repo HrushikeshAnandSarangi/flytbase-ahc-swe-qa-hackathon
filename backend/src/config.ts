@@ -17,7 +17,10 @@ export const config = {
     .filter(Boolean),
   videoAutostart: (env.VIDEO_AUTOSTART ?? 'true') === 'true',
   dataDir: env.DATA_DIR ?? './.data',
-  debugEndpoints: (env.DEBUG_ENDPOINTS ?? 'false') === 'true',
+  debugEndpoints:
+    env.DEBUG_ENDPOINTS !== undefined
+      ? env.DEBUG_ENDPOINTS === 'true'
+      : env.NODE_ENV !== 'production',
   bugFlags: (env.BUG_FLAGS ?? '')
     .split(',')
     .map((s) => s.trim())

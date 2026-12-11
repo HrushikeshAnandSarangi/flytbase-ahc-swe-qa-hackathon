@@ -1,7 +1,17 @@
 /**
- * Bug / feature flag registry plumbing (Part 1 leaves FLAG_NAMES empty; all flags default false).
+ * Switchable bug-injection flags (Part 2).
+ * All flags default to false unless explicitly enabled via BUG_FLAGS env
+ * or runtime POST /api/debug/flags (when DEBUG_ENDPOINTS is enabled).
  */
-export const FLAG_NAMES = [] as const;
+export const FLAG_NAMES = [
+  'double_join_bug',
+  'stale_as_live',
+  'map_wrong_coords',
+  'frozen_video_live',
+  'unattached_drone_leak',
+  'offline_queue_drop',
+  'review_missing_audit',
+] as const;
 
 export type FlagName = (typeof FLAG_NAMES)[number];
 

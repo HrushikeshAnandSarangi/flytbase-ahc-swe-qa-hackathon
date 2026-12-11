@@ -5,7 +5,7 @@ import {
   type CreateIncidentRequest,
   type JoinIncidentRequest,
 } from '@cockpit/protocol';
-import { getFlags, setFlags } from './flags.js';
+import { flag, getFlags, setFlags } from './flags.js';
 import type { IncidentGateway } from './gateway.js';
 import { MediaError } from './media.js';
 import { HttpError, type IncidentEntry, type IncidentService } from './service.js';
@@ -238,6 +238,7 @@ export function incidentsRouter(
 
       const filtered = inc.events.filter((ev) => {
         if (ev.seq <= after) return false;
+        if (flag('review_missing_audit') && ev.type === 'message.acked') return false;
         if (typeSet && !typeSet.has(ev.type)) return false;
         if (actor && ev.actor !== actor) return false;
         return true;
@@ -273,7 +274,9 @@ export function incidentsRouter(
       if (!body.flags || typeof body.flags !== 'object') {
         return sendError(res, 400, 'validation_error', 'flags object is required', 'flags');
       }
-      res.json({ flags: setFlags(body.flags) });
+      const updated = setFlags(body.flags);
+      gateway.ns.emit('flags', { flags: updated });
+      res.json({ flags: updated });
     });
 
     r.post('/debug/reset-incidents', (_req: Request, res: Response) => {

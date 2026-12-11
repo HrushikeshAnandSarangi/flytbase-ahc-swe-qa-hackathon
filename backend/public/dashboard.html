@@ -110,6 +110,17 @@
     <h2>Log</h2>
     <div id="log" data-testid="dash-log"></div>
   </section>
+
+  <details class="section" data-testid="dash-bugs">
+    <summary>Part 2 Demo — Switchable Bug Flags (for testing system verification)</summary>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 8px">
+      Toggle a realistic bug on or off at runtime without telling the testing system. All default OFF.
+    </p>
+    <div class="row" id="bug-flags" data-testid="dash-bug-flags"></div>
+    <div class="row" style="margin-top:8px">
+      <button id="bug-clear" class="danger" data-testid="dash-bugs-clear">Clear all bug flags</button>
+    </div>
+  </details>
 </main>
 
 <script src="/socket.io/socket.io.js"></script>
@@ -228,8 +239,30 @@
     sel.value = cur;
   }
 
+  function renderFlags(r) {
+    const flags = (r && r.flags) || {};
+    const names = Object.keys(flags);
+    $('bug-flags').innerHTML = names.map((name) => {
+      const on = Boolean(flags[name]);
+      return `<button type="button" data-bug="${name}" data-on="${on ? '1' : '0'}" class="${on ? 'danger' : ''}" data-testid="dash-bug-${name}">${name}: ${on ? 'ON' : 'OFF'}</button>`;
+    }).join('') || '<span style="color:var(--muted)">No flags registered</span>';
+  }
+  $('bug-flags').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-bug]'); if (!b) return;
+    const name = b.dataset.bug;
+    const next = b.dataset.on !== '1';
+    act(`flag ${name}=${next}`, 'POST', '/api/debug/flags', { flags: { [name]: next } }).then(renderFlags);
+  });
+  $('bug-clear').onclick = async () => {
+    const cur = await call('GET', '/api/flags');
+    const patch = {};
+    for (const k of Object.keys((cur && cur.flags) || {})) patch[k] = false;
+    act('clear bug flags', 'POST', '/api/debug/flags', { flags: patch }).then(renderFlags);
+  };
+
   const poll = async () => {
     try { renderFaults(await call('GET', '/api/control/fault')); } catch (e) { /* backend down; header pills say so */ }
+    try { renderFlags(await call('GET', '/api/flags')); } catch (e) { /* ignore */ }
     try {
       const h = await call('GET', '/api/health');
       setPill('sim', `sim: ${h.simulator}`, h.simulator === 'connected' ? 'ok' : 'bad');

@@ -473,6 +473,11 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
         onPong: ({ serverNow, rttMs }) => {
           updateOffset(serverNow, rttMs);
         },
+        onFlags: (flags) => {
+          set({ flags });
+          get().recomputeFreshness();
+          syncDebugGlobal();
+        },
         onAuthRejected: (reason) => {
           set({ authError: reason, endedReason: reason === 'ended' ? 'This incident has ended' : null });
           appendLog('auth_error', reason);
@@ -539,6 +544,7 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
       if (flushing) return;
       const s = get();
       if (!s.incidentId || s.socketStatus !== 'connected') return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       flushing = true;
       try {
         while (true) {
@@ -546,6 +552,13 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
           if (cur.socketStatus !== 'connected' || !cur.incidentId) break;
           const nextItem = cur.outbox.find((i) => i.status === 'queued');
           if (!nextItem) break;
+
+          if (cur.flag('offline_queue_drop') && nextItem.type === 'message.send' && Date.now() - nextItem.clientTs > 400) {
+            const dropped = cur.outbox.filter((i) => i.cmdId !== nextItem.cmdId);
+            saveOutbox(cur.incidentId, dropped);
+            set({ outbox: dropped });
+            continue;
+          }
 
           set((st) => ({
             outbox: st.outbox.map((i) => (i.cmdId === nextItem.cmdId ? { ...i, status: 'sending' } : i)),
@@ -651,6 +664,8 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
       const now = Date.now() + s.serverOffsetMs;
       const viewerConnected = s.socketStatus === 'connected';
       const simUp = s.state.simulatorStatus === 'connected';
+      const staleAsLiveBug = s.flag('stale_as_live');
+      const frozenVideoLiveBug = s.flag('frozen_video_live');
 
       const nextHysteresis: Record<string, HysteresisTracker> = { ...s.hysteresis };
       const nextFreshness: Record<string, FreshnessResult> = {};
@@ -692,7 +707,7 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
           lastSrcTs: lastSrc,
           lastGwTs: lastGw,
           rule: FRESHNESS.participantLocation,
-        });
+        }, staleAsLiveBug);
         evalAndStore(key, res);
       }
 
@@ -716,7 +731,7 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
           lastSrcTs: posSlot?.srcTs ?? null,
           lastGwTs: posSlot?.origGwTs ?? null,
           rule: FRESHNESS.dronePosition,
-        });
+        }, staleAsLiveBug);
         evalAndStore(`drone:${d.deviceId}:global_position`, posRes);
 
         const hbRes = classifyFreshnessForDisplay({
@@ -730,7 +745,7 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
           lastSrcTs: hbSlot?.srcTs ?? null,
           lastGwTs: hbSlot?.origGwTs ?? null,
           rule: FRESHNESS.droneHeartbeat,
-        });
+        }, staleAsLiveBug);
         evalAndStore(`drone:${d.deviceId}:heartbeat`, hbRes);
 
         // Other received telemetry attributes (including custom/unknown attributes)
@@ -747,7 +762,7 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
             lastSrcTs: slot.srcTs,
             lastGwTs: slot.origGwTs,
             rule: FRESHNESS.droneTelemetry,
-          });
+          }, staleAsLiveBug);
           evalAndStore(`drone:${d.deviceId}:${attr}`, attrRes);
         }
 
@@ -757,7 +772,7 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
         // Video freshness
         const vh = s.videoHealth[d.deviceId];
         const vidEnabled = attached && Boolean(vh?.enabled);
-        const vidRes = classifyFreshnessForDisplay({
+        let vidRes = classifyFreshnessForDisplay({
           now,
           viewerConnected,
           sourceLinkUp: !vidEnabled || vh?.whepState !== 'reconnecting',
@@ -770,6 +785,9 @@ export const useIncidentStore = create<IncidentStoreState>((set, get) => {
           videoFps: vh?.fpsLast3s ?? null,
           rule: FRESHNESS.video,
         });
+        if (frozenVideoLiveBug && vidRes.state !== 'live') {
+          vidRes = { ...vidRes, state: 'live', reason: 'frozen_video_live bug active' };
+        }
         evalAndStore(`drone:${d.deviceId}:video`, vidRes);
       }
 
