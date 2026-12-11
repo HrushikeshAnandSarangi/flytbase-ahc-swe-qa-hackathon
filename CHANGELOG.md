@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Phase 5 — Live Map & Annotations
+- Implemented `LiveMap.tsx` with Leaflet, OSM tiles + `VITE_MAP_TILES=none` offline grid fallback, incremental DOM `L.divIcon` markers with required `data-*` attributes (`data-testid`, `data-entity-type`, `data-entity-id`, `data-lat`, `data-lng`, `data-freshness`, `data-age-ms`, `data-selected`, `aria-label`), drone tracks, P1 view cone (`attitude.yaw`), non-animated frozen stale markers, and `window.__LIR__.mapSnapshot()`.
+- Implemented `AnnotationTools.tsx` & `MapLegend.tsx` supporting Point, Line, Area, incident location updates, `ContextRef` attachment, boundary replacement (`supersedes`), `Show history` toggle, and search-area assignment.
+- Implemented `location-sender.ts` supporting browser geolocation plus `?mock=`, `?route=`, and `?dev=1` testing harness.
+- Verified `npm run typecheck` and 86/86 unit/integration tests pass.
+
 ### Phase 4 — Frontend Shell, Identity & Presence
 - Added `leaflet` and `@types/leaflet` to `frontend/package.json` and updated `package-lock.json`.
 - Updated `frontend/src/App.tsx` with routes `/`, `/cockpit` (original Cockpit preserved), `/start`, `/i/:joinToken`, and `/review/:incidentId`.

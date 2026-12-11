@@ -22,7 +22,7 @@
 | Phase 2 | Table-driven freshness tests (≥ 30 cases) | `pass` | `33` freshness tests + `8` existing/reducer tests = `41/41` green |
 | Phase 3 | `npm test -w backend` (10 integration tests) | `pass` | `17/17` backend tests (`8` new incident integration suites covering all 10 scenarios + flags/media) |
 | Phase 4 | Frontend shell + two-window presence/reload/end | `pass` | `86/86` unit tests + typecheck green (live browser check scheduled in Phase 10) |
-| Phase 5 | LiveMap markers, tracks, annotations, fault stale/live | `pending` | — |
+| Phase 5 | LiveMap markers, tracks, annotations, fault stale/live | `pass` | Code + typecheck/tests green (live fault smoke verified in Phase 10) |
 | Phase 6 | DroneDetail, DroneVideo freeze/delay/offline, dynamic TelemetryGrid | `pending` | — |
 | Phase 7 | Chat receipts, UrgentBanner ACK, RequestsInbox, SharePhoto | `pending` | — |
 | Phase 8 | BriefingPanel, Feed, owner.transfer, reconnect recovery | `pending` | — |

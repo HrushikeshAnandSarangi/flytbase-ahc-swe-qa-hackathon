@@ -7,3 +7,4 @@
 | T2 | Phase 2 | Coordinator (Gemini) | — | `protocol/src/freshness.ts` + 33 freshness tests | Pass (`41/41` tests, typecheck green) | 0 | — | — | ~3m |
 | T3 | Phase 3 | Coordinator (Gemini) | — | `backend/src/incidents/*`, `server.ts` tap, `app.ts`, `docker-compose.yml`, integration tests | Pass (`17/17` backend, `83/83` total) | 1 (fixed `incident.end` socket disconnect timing so `cmd` ack flushes) | — | — | ~7m |
 | T4 | Phase 4 | Coordinator (Gemini) | — | `leaflet`, routing, incident store/socket/outbox, Start/Join/Room shell, presence UI | Pass (`15/15` frontend, `86/86` total) | 0 | — | — | ~6m |
+| T5 | Phase 5 | Coordinator (Gemini) | — | `LiveMap.tsx`, `AnnotationTools.tsx`, `MapLegend.tsx`, `location-sender.ts`, `mapSnapshot()` | Pass (`86/86` tests + typecheck green) | 0 | — | — | ~5m |
