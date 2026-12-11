@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Phase 8 — Late Join Briefing, Feed, Resilience & Shift Change
+- Implemented deterministic `BriefingPanel.tsx` summarizing incident status, duration, active zones (`no_go`, `hazard`, `staging`), drones, participants grouped by org, open requests/unacked urgents, shift-handover `owner.transfer`, and last 10 key events from `IncidentState` alone.
+- Implemented unified `Feed.tsx` displaying shares, key events, and derived silent-participant warnings (> 60 s stale location).
+- Added automatic `lite` bandwidth degradation on `saveData`, `slow-2g`/`2g`, or RTT > 2000 ms, plus manual bandwidth toggle in `RoomPage.tsx`.
+- Added `BriefingPanel` unit test; 88/88 tests and `npm run typecheck` pass.
+
 ### Phase 7 — Communication, Urgent ACK, Requests & Photo Sharing
 - Implemented `ChatPanel.tsx` and `Composer.tsx` supporting Everyone / Direct / Group scopes, location context chips, per-message delivery/seen/ack receipts with recipient detail breakdown, offline recipient status, and outbox retry/discard controls.
 - Implemented `UrgentBanner.tsx` with full-width high-contrast alert overlay (≥ 28 px text, ≥ 72 px ACK button, `navigator.vibrate`, 140-char expandable preview).

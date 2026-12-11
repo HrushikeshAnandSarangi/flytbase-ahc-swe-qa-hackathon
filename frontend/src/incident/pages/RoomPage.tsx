@@ -2,10 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { LatLng } from '@cockpit/protocol';
 import { AnnotationTools, type DrawMode } from '../components/AnnotationTools';
+import { BriefingPanel } from '../components/BriefingPanel';
 import { ChatPanel } from '../components/ChatPanel';
 import { ConnectionBanner } from '../components/ConnectionBanner';
 import { DrawerDroneDetail } from '../components/DrawerDroneDetail';
 import { DrawerSheet } from '../components/DrawerSheet';
+import { Feed } from '../components/Feed';
 import { LiveMap } from '../components/LiveMap';
 import { ParticipantList } from '../components/ParticipantList';
 import { RequestsInbox } from '../components/RequestsInbox';
@@ -27,6 +29,7 @@ type DesktopRightTab = 'chat' | 'requests' | 'maptools' | 'briefing';
 export function RoomPage() {
   const { joinToken = '' } = useParams<{ joinToken: string }>();
   const [identity, setIdentity] = useState<StoredIdentity | null>(() => loadIdentityForToken(joinToken));
+  const [justJoined, setJustJoined] = useState(false);
   const [mobileTab, setMobileTab] = useState<MobileTab>('map');
   const [rightTab, setRightTab] = useState<DesktopRightTab>('maptools');
   const [drawMode, setDrawMode] = useState<DrawMode>(null);
@@ -41,6 +44,11 @@ export function RoomPage() {
   const selectedShareId = useIncidentStore((s) => s.selectedShareId);
   const selectShare = useIncidentStore((s) => s.selectShare);
   const panTo = useIncidentStore((s) => s.panTo);
+  const quality = useIncidentStore((s) => s.quality);
+  const setQuality = useIncidentStore((s) => s.setQuality);
+  const minRttMs = useIncidentStore((s) => s.minRttMs);
+  const showBriefing = useIncidentStore((s) => s.showBriefing);
+  const setShowBriefing = useIncidentStore((s) => s.setShowBriefing);
   const connectSession = useIncidentStore((s) => s.connectSession);
   const disconnectSession = useIncidentStore((s) => s.disconnectSession);
   const recomputeFreshness = useIncidentStore((s) => s.recomputeFreshness);
@@ -58,11 +66,30 @@ export function RoomPage() {
       joinToken: identity.joinToken,
       participantId: identity.participantId,
       participantKey: identity.participantKey,
+      isInitialJoin: justJoined,
     });
+    if (justJoined) {
+      setRightTab('briefing');
+    }
     return () => {
       disconnectSession();
     };
-  }, [identity, connectSession, disconnectSession]);
+  }, [identity, justJoined, connectSession, disconnectSession]);
+
+  // Auto priority degradation (§9.12): switch to lite on slow-2g/2g, saveData, or high RTT
+  useEffect(() => {
+    const conn = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string; addEventListener?: (t: string, cb: () => void) => void; removeEventListener?: (t: string, cb: () => void) => void } }).connection;
+    const evaluate = () => {
+      const slow = Boolean(conn?.saveData || conn?.effectiveType === 'slow-2g' || conn?.effectiveType === '2g');
+      const highRtt = Number.isFinite(minRttMs) && minRttMs > 2000;
+      if ((slow || highRtt) && quality !== 'lite') {
+        setQuality('lite');
+      }
+    };
+    evaluate();
+    conn?.addEventListener?.('change', evaluate);
+    return () => conn?.removeEventListener?.('change', evaluate);
+  }, [minRttMs, quality, setQuality]);
 
   useEffect(() => {
     if (authError === 'unauthorized' && joinToken) {
@@ -105,6 +132,7 @@ export function RoomPage() {
       <JoinPage
         joinToken={joinToken}
         onJoined={(id) => {
+          setJustJoined(true);
           setIdentity(id);
         }}
       />
@@ -327,6 +355,16 @@ export function RoomPage() {
               )}
               {mobileTab === 'more' && (
                 <>
+                  <BriefingPanel onDismiss={showBriefing ? () => setShowBriefing(false) : undefined} />
+                  <div className="lir-section">
+                    <button
+                      type="button"
+                      className="btn btn-small"
+                      onClick={() => setQuality(quality === 'lite' ? 'full' : 'lite')}
+                    >
+                      Network mode: {quality.toUpperCase()} (tap to switch)
+                    </button>
+                  </div>
                   <RequestsInbox />
                   <AnnotationTools
                     drawMode={drawMode}
@@ -334,6 +372,7 @@ export function RoomPage() {
                     onSetDrawMode={(m) => setDrawMode(m)}
                     onClearDraft={() => setDraftPoints([])}
                   />
+                  <Feed />
                 </>
               )}
             </DrawerSheet>
@@ -374,9 +413,19 @@ export function RoomPage() {
           )}
           {rightTab === 'requests' && <RequestsInbox />}
           {rightTab === 'briefing' && (
-            <div className="lir-section">
-              <p className="muted">Late-join briefing arrives in Phase 8.</p>
-            </div>
+            <>
+              <BriefingPanel onDismiss={showBriefing ? () => { setShowBriefing(false); setRightTab('chat'); } : undefined} />
+              <div className="lir-section">
+                <button
+                  type="button"
+                  className="btn btn-small"
+                  onClick={() => setQuality(quality === 'lite' ? 'full' : 'lite')}
+                >
+                  Bandwidth mode: {quality.toUpperCase()}
+                </button>
+              </div>
+              <Feed />
+            </>
           )}
         </aside>
       </div>

@@ -25,7 +25,7 @@
 | Phase 5 | LiveMap markers, tracks, annotations, fault stale/live | `pass` | Code + typecheck/tests green (live fault smoke verified in Phase 10) |
 | Phase 6 | DroneDetail, DroneVideo freeze/delay/offline, dynamic TelemetryGrid | `pass` | `foo_bar` unit test + `87/87` tests green (live video fault check in Phase 10) |
 | Phase 7 | Chat receipts, UrgentBanner ACK, RequestsInbox, SharePhoto | `pass` | Code + typecheck/tests green (live multi-window smoke in Phase 10) |
-| Phase 8 | BriefingPanel, Feed, owner.transfer, reconnect recovery | `pending` | — |
+| Phase 8 | BriefingPanel, Feed, owner.transfer, reconnect recovery | `pass` | Deterministic Briefing test + `88/88` tests green (live recovery smoke in Phase 10) |
 | Phase 9 | ReviewPage scrubber, filters, verify ✓, tamper ✗, read-only | `pending` | — |
 | Phase 10 | `tools/measure.mjs`, smoke script, prod nginx check, docs | `pending` | — |
 

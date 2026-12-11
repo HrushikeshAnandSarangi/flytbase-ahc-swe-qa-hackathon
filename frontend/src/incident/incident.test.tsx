@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { createEmptyIncidentState, foldEvents, type IncidentEvent } from '@cockpit/protocol';
+import { BriefingPanel } from './components/BriefingPanel';
 import { TelemetryGrid } from './components/TelemetryGrid';
 import { stepFreshnessHysteresis } from './freshness';
 import { loadOutbox, saveOutbox } from './outbox';
 import { JoinPage } from './pages/JoinPage';
 import { incidentApi } from './api';
+import { useIncidentStore } from './store';
 
 describe('incident frontend phase 4', () => {
   it('applies worse freshness immediately and requires 2 ticks to improve', () => {
@@ -111,5 +114,46 @@ describe('incident frontend phase 4', () => {
     expect(screen.getByTestId('telemetry-row-foo_bar.sensor_reading').textContent).toContain('42.125');
     expect(screen.getByTestId('telemetry-row-foo_bar.active').textContent).toContain('✓');
     expect(screen.getByTestId('telemetry-row-foo_bar.nested.tag').textContent).toContain('gas-leak');
+  });
+
+  it('builds BriefingPanel deterministically from IncidentState for late joiners', () => {
+    const base = 1_700_000_000_000;
+    const ev = (seq: number, type: string, data: unknown): IncidentEvent => ({
+      seq,
+      id: `evt_${seq}`,
+      ts: base + seq * 1000,
+      type,
+      actor: 'pid_1',
+      data,
+      prev: 'GENESIS',
+      hash: `h_${seq}`,
+    });
+    const state = foldEvents(
+      [
+        ev(1, 'incident.started', { incidentId: 'inc-b', title: 'Chemical Fire', location: { lat: 18.56, lng: 73.69, label: 'Tank 3' } }),
+        ev(2, 'participant.joined', { participantId: 'pid_1', name: 'Asha', org: 'Site Ops', role: 'operator', isOwner: true }),
+        ev(3, 'drone.attached', { deviceId: 'drone-1', name: 'Drone 1' }),
+        ev(4, 'annotation.created', {
+          id: 'ann_1',
+          kind: 'no_go',
+          label: 'North perimeter',
+          note: '',
+          geometry: { type: 'area', ring: [{ lat: 1, lng: 1 }, { lat: 1, lng: 2 }, { lat: 2, lng: 2 }] },
+          supersedes: null,
+          createdBy: 'pid_1',
+          createdAt: base + 4000,
+          context: null,
+        }),
+      ],
+      createEmptyIncidentState('inc-b'),
+    );
+    useIncidentStore.setState({ state, participantId: 'pid_1', nowMs: base + 120_000 });
+    render(<BriefingPanel />);
+    const panel = screen.getByTestId('briefing-panel');
+    expect(panel.textContent).toContain('ACTIVE');
+    expect(panel.textContent).toContain('Tank 3');
+    expect(panel.textContent).toContain('North perimeter');
+    expect(panel.textContent).toContain('Drone 1');
+    expect(panel.textContent).toContain('Asha');
   });
 });

@@ -10,3 +10,4 @@
 | T5 | Phase 5 | Coordinator (Gemini) | — | `LiveMap.tsx`, `AnnotationTools.tsx`, `MapLegend.tsx`, `location-sender.ts`, `mapSnapshot()` | Pass (`86/86` tests + typecheck green) | 0 | — | — | ~5m |
 | T6 | Phase 6 | Coordinator (Gemini) | — | `DroneVideo.tsx`, `TelemetryGrid.tsx`, `DrawerDroneDetail.tsx` + dynamic attribute test | Pass (`87/87` tests + typecheck green) | 0 | — | — | ~4m |
 | T7 | Phase 7 | Coordinator (Gemini) | — | `ChatPanel.tsx`, `Composer.tsx`, `UrgentBanner.tsx`, `RequestsInbox.tsx`, `SharePhoto.tsx`, lightbox | Pass (`87/87` tests + typecheck green) | 0 | — | — | ~5m |
+| T8 | Phase 8 | Coordinator (Gemini) | — | `BriefingPanel.tsx`, `Feed.tsx`, silent-participant warnings, `lite` mode, handover | Pass (`88/88` tests + typecheck green) | 1 (fixed TS type predicate in `Feed.tsx`) | — | — | ~4m |
